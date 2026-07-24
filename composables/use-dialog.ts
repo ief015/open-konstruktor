@@ -14,9 +14,9 @@ export type DialogInfo<TData = any> = {
   persistent: boolean;
   ok: boolean | string;
   cancel: boolean | string;
-  onOk?: (data?: TData) => void;
-  onCancel?: () => void;
-  onHide?: () => void;
+  onOk?: (data?: TData) => any;
+  onCancel?: () => any;
+  onHide?: () => any;
 };
 
 export type DialogInfoInit = Omit<DialogInfo, 'id'>;
@@ -91,10 +91,48 @@ export function useDialog() {
     }
   }
 
+  function alert(body: string, title?: string): DialogInfo {
+    return create({
+      title,
+      body,
+      ok: true,
+      cancel: false,
+    });
+  }
+
+  function confirm(
+    body: string,
+    title?: string,
+    ok?: string,
+    cancel?: string,
+  ): Promise<boolean> {
+    return new Promise((resolve) => {
+      let resolved = false;
+      const doResolve = (result: boolean) => {
+        if (!resolved) {
+          resolved = true;
+          resolve(result);
+        }
+      };
+      create({
+        title: title || 'Confirm',
+        body,
+        ok: ok || true,
+        cancel: cancel || true,
+        persistent: true,
+        onOk: () => doResolve(true),
+        onCancel: () => doResolve(false),
+        onHide: () => doResolve(false),
+      });
+    });
+  }
+
   return {
     create,
     close,
     closeAll,
+    alert,
+    confirm,
     dialogs,
     anyOpen,
   };
