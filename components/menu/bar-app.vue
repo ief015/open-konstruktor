@@ -70,6 +70,7 @@ import { MenuBarActionEvent } from '@/components/menu/bar-app-events';
 import { useWelcomeActionListener } from '@/components/welcome/welcome-events';
 import type { CircuitDesignData } from '@/serialization';
 
+const dialog = useDialog();
 const { items: menuItems } = useMenuItems();
 const circuitSimulation = injectCircuitSimulationOptional();
 const { ignoreKeyShortcuts } = useToolbox();
@@ -135,7 +136,7 @@ function onImport() {
     sim.load();
     showImportDialog.value = false;
   } catch (e: any) {
-    alert(`Failed to import:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import:\n${e.message ?? e}`);
   }
 }
 
@@ -145,16 +146,17 @@ async function onFileSelectedDesigns(ev: Event) {
   const file = input.files[0];
   const data = await readFileJSON<SavedDesignsExport>(file);
   const imported = await designs.importDesigns(data).catch((e) => {
-    alert(`Failed to import designs:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import designs:\n${e.message ?? e}`, 'Error');
     throw e;
   });
   if (imported.some((result) => result.status === 'rejected')) {
-    alert(
+    dialog.alert(
       'Some designs failed to import. Please check the console for details.',
+      'Error',
     );
     console.error('Import designs results:', imported);
   } else {
-    alert('Designs imported successfully!');
+    dialog.alert('Designs imported successfully!', 'Import Designs');
   }
   fileInputImportDesigns.value!.value = '';
 }
@@ -165,16 +167,17 @@ async function onFileSelectedSnippets(ev: Event) {
   const file = input.files[0];
   const data = await readFileJSON<SavedSnippetsExport>(file);
   const imported = await snippets.importSnippets(data).catch((e) => {
-    alert(`Failed to import snippets:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import snippets:\n${e.message ?? e}`, 'Error');
     throw e;
   });
   if (imported.some((result) => result.status === 'rejected')) {
-    alert(
+    dialog.alert(
       'Some snippets failed to import. Please check the console for details.',
+      'Error',
     );
     console.error('Import snippets results:', imported);
   } else {
-    alert('Snippets imported successfully!');
+    dialog.alert('Snippets imported successfully!', 'Import Snippets');
   }
   fileInputImportSnippets.value!.value = '';
 }
