@@ -12,10 +12,12 @@
     @hide="onHide(dialog)"
     start-open
   >
-    <div v-if="typeof dialog.body === 'string'">
-      {{ dialog.body }}
-    </div>
-    <component v-else :is="dialog.body" />
+    <template v-if="dialog.body">
+      <div v-if="typeof dialog.body === 'string'">
+        {{ dialog.body }}
+      </div>
+      <component v-else :is="dialog.body" />
+    </template>
     <div
       v-for="(prompt, idx) in dialog.prompt
         ? Array.isArray(dialog.prompt)
@@ -28,6 +30,7 @@
         {{ prompt.label }}
         <span v-if="prompt.required" class="text-red-500">*</span>
       </label>
+      <br />
       <input
         v-bind="prompt.inputProps"
         v-model="prompt.model"

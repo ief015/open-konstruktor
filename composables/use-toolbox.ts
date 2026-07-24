@@ -79,12 +79,9 @@ const mode = computed<ToolboxMode>({
   },
 });
 
-const ignoreKeyShortcuts = ref(false);
-
 export default function useToolbox() {
   return {
     mode,
     modifiers,
-    ignoreKeyShortcuts,
   };
 }

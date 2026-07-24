@@ -5,27 +5,24 @@
   >
     <div class="flex flex-col gap-4">
       <slot name="header">
-        <div class="flex flex-row justify-between items-center">
+        <div class="flex flex-row justify-between">
           <slot name="title">
             <span
-              class="text-base font-bold"
+              class="text-base font-semibold cursor-default"
               :class="titleClass"
               :style="titleStyle"
             >
               {{ title ?? '' }}
             </span>
           </slot>
-          <slot name="close">
-            <button
-              v-if="
-                props.closeBtn ||
-                (!props.persistent && props.closeBtn !== false)
-              "
+          <slot name="close" :showing="showCloseBtn">
+            <div
+              v-if="showCloseBtn"
+              class="hover:opacity-60 w-6 h-6 cursor-pointer flex justify-center items-center"
               @click="hide"
-              class="text-lg font-bold"
             >
-              ×
-            </button>
+              <span class="text-xl select-none">&times;</span>
+            </div>
           </slot>
         </div>
       </slot>
@@ -33,13 +30,19 @@
       <div v-if="!noActions" class="flex flex-row justify-end gap-2">
         <slot name="actions">
           <slot name="prepend-actions" />
-          <button v-if="!!btnOk" :disabled="disableOk" @click="onOk">
+          <button
+            v-if="!!btnOk"
+            :disabled="disableOk"
+            @click="onOk"
+            class="min-w-16"
+          >
             {{ btnOkLabel }}
           </button>
           <button
             v-if="!!btnCancel"
             :disabled="disableCancel"
             @click="onCancel"
+            class="min-w-16"
           >
             {{ btnCancelLabel }}
           </button>
@@ -74,8 +77,6 @@ const props = withDefaults(
   },
 );
 
-const toolbox = useToolbox();
-
 const canClickOutside = ref(false);
 useTimeoutFn(() => {
   canClickOutside.value = true;
@@ -83,6 +84,10 @@ useTimeoutFn(() => {
 
 const isOpen = defineModel<boolean>({
   default: false,
+});
+
+const showCloseBtn = computed((): boolean => {
+  return props.closeBtn ?? !props.persistent;
 });
 
 const emit = defineEmits<{
@@ -136,14 +141,43 @@ function onClickOutside() {
 
 watch(isOpen, (opened) => {
   if (opened) {
-    toolbox.ignoreKeyShortcuts.value = true;
     emit('show');
   } else {
-    // FIXME: nested dialogs will cause this to re-enable shortcuts too early
-    toolbox.ignoreKeyShortcuts.value = false;
     emit('hide');
   }
 });
+
+useEventListener(
+  'keydown',
+  (e: KeyboardEvent) => {
+    if (!isOpen.value) return;
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+    switch (e.key) {
+      case 'Escape':
+        if (!props.persistent) {
+          hide();
+        }
+        break;
+      case 'Enter':
+        if (!props.disableOk) {
+          onOk();
+        }
+        break;
+    }
+  },
+  { capture: true },
+);
+
+useEventListener(
+  'keypress',
+  (e: KeyboardEvent) => {
+    if (!isOpen.value) return;
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+  },
+  { capture: true },
+);
 
 onMounted(() => {
   if (props.startOpen) {

@@ -11,12 +11,6 @@
         />
       </div>
     </div>
-    <DialogProbeLabel
-      v-if="dialogLabelProbe.probe"
-      v-model="dialogLabelProbe.open"
-      v-model:probe="dialogLabelProbe.probe"
-      @save="(e) => dialogLabelProbe.onSave(e)"
-    />
   </div>
 </template>
 
@@ -41,6 +35,7 @@ import {
   zoomAtPoint,
 } from '@/utils/field-view';
 import { dispatchFieldProbeAction } from '@/components/circuit/field-events';
+import type { InputHTMLAttributes } from 'vue';
 
 const canvas = useTemplateRef('canvas');
 const canvasDirty = ref(false);
@@ -64,13 +59,7 @@ const selectionFieldRenderer = new FieldRenderer().setCanvas(
   canvasLayers['overlay'],
 );
 
-const dialogLabelProbe = reactive({
-  probe: null as ProbeInfo | null,
-  open: false,
-  onSave: (probe: ProbeInfo) => {
-    dispatchFieldProbeAction('renamed', [probe]);
-  },
-});
+const dialog = useDialog();
 
 const circuitSimulation = injectCircuitSimulation();
 const {
@@ -95,7 +84,7 @@ const updateDesignScoreThrottled = useThrottleFn(
   true,
 );
 
-const { mode: toolBoxMode, ignoreKeyShortcuts } = useToolbox();
+const { mode: toolBoxMode } = useToolbox();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
 const tilePreloader = useTileRenderer();
 
@@ -432,11 +421,26 @@ function toggleProbe(coord: Point, layer?: GraphLayer, named?: boolean) {
     dispatchFieldProbeAction('removed', existing);
   } else {
     const probe = sim.value.addProbeAt(coord, layer);
-    if (named) {
-      dialogLabelProbe.probe = probe;
-      dialogLabelProbe.open = true;
-    }
     dispatchFieldProbeAction('added', [probe]);
+    if (named) {
+      dialog.create({
+        title: 'Label Probe',
+        prompt: {
+          type: 'text',
+          model: probe.label,
+          required: true,
+          label: 'Label',
+          inputProps: {
+            maxlength: 30,
+            autofocus: true,
+          } as InputHTMLAttributes,
+        },
+        onOk(data) {
+          probe.label = data;
+          dispatchFieldProbeAction('renamed', [probe]);
+        },
+      });
+    }
   }
   queueAnimFuncs.add(renderOverlay);
 }
@@ -887,7 +891,6 @@ useEventListener(canvas, 'mouseup', (e) => {
 
 useEventListener('keydown', (e) => {
   // Selection controls (flip, rotate, delete, etc)
-  if (ignoreKeyShortcuts.value) return;
   if (!selectionFieldGraph.value) return;
   let modified = true;
   switch (e.key.toLowerCase()) {
@@ -942,7 +945,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Undo/redo shortcuts
-  if (ignoreKeyShortcuts.value) return;
   if (e.key.toLowerCase() === 'z' && e.ctrlKey) {
     if (e.shiftKey) {
       redo();
@@ -954,7 +956,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Zooming shortcuts
-  if (ignoreKeyShortcuts.value) return;
   if (e.ctrlKey && !e.altKey && !e.metaKey) {
     switch (e.key) {
       case '=':
@@ -987,7 +988,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Cut, copy, paste shortcuts
-  if (ignoreKeyShortcuts.value) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
     switch (k) {

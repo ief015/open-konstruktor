@@ -8,7 +8,7 @@
       no-hover-open
       @selected="onSelected"
     />
-    <DialogModal v-if="showImportDialog">
+    <Dialog v-model="showImportDialog" title="Import Design">
       <div class="flex flex-col gap-2">
         <textarea
           ref="importTextArea"
@@ -16,6 +16,8 @@
           v-model="importCode"
           @keypress.enter="onImport"
         />
+      </div>
+      <template #actions>
         <div class="flex flex-row gap-2 justify-end">
           <button
             @click="onImport"
@@ -26,9 +28,9 @@
           </button>
           <button @click="showImportDialog = false">Cancel</button>
         </div>
-      </div>
-    </DialogModal>
-    <DialogModal v-if="showExportDialog">
+      </template>
+    </Dialog>
+    <Dialog v-model="showExportDialog" title="Export Design">
       <div class="flex flex-col gap-2">
         <textarea
           readonly
@@ -36,6 +38,8 @@
           class="w-[36rem] h-32 break-words text-sm font-mono resize-y"
           :value="exportCode"
         />
+      </div>
+      <template #actions>
         <div class="flex flex-row justify-end items-center gap-2">
           <div
             v-if="!exportIsKOHCTPYKTOPCompatible"
@@ -48,8 +52,8 @@
           </button>
           <button @click="showExportDialog = false">Close</button>
         </div>
-      </div>
-    </DialogModal>
+      </template>
+    </Dialog>
     <input
       type="file"
       ref="fileInputImportDesigns"
@@ -73,7 +77,6 @@ import type { CircuitDesignData } from '@/serialization';
 const dialog = useDialog();
 const { items: menuItems } = useMenuItems();
 const circuitSimulation = injectCircuitSimulationOptional();
-const { ignoreKeyShortcuts } = useToolbox();
 const designs = useSavedDesigns();
 const snippets = useSavedSnippets();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
@@ -234,10 +237,5 @@ useWelcomeActionListener((event) => {
 watch(importCode, (code) => {
   // remove newlines
   importCode.value = code.replace(/\r?\n|\r/g, '');
-});
-
-watch([showExportDialog, showImportDialog], (values) => {
-  // ignore toolbox keyboard shortcuts while dialogs are open
-  ignoreKeyShortcuts.value = values.some((v) => v);
 });
 </script>

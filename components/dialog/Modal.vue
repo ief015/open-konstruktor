@@ -5,11 +5,11 @@
   >
     <div
       class="fixed inset-0 flex items-center justify-center"
-      @click="emit('click-outside')"
+      @mousedown="$emit('click-outside')"
     >
       <div
         class="bg-neutral-600 p-4 rounded max-w-[80vw] max-h-[80vh] overflow-auto"
-        @click.stop
+        @mousedown.stop
       >
         <slot />
       </div>
@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-const emit = defineEmits<{
+defineEmits<{
   'click-outside': [];
 }>();
 </script>
