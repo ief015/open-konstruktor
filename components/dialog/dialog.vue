@@ -5,15 +5,14 @@
   >
     <div class="flex flex-col gap-4">
       <slot name="header">
-        <div class="flex flex-row justify-between">
+        <div class="flex flex-row justify-between items-center">
           <slot name="title">
             <span
-              v-if="title"
               class="text-base font-bold"
               :class="titleClass"
               :style="titleStyle"
             >
-              {{ title }}
+              {{ title ?? '' }}
             </span>
           </slot>
           <slot name="close">
@@ -64,16 +63,23 @@ const props = withDefaults(
     disableCancel?: boolean;
     closeBtn?: boolean | undefined;
     persistent?: boolean;
+    persistenceTimeout?: number;
     noActions?: boolean;
   }>(),
   {
     btnOk: true,
     btnCancel: true,
     closeBtn: undefined,
+    persistenceTimeout: 500,
   },
 );
 
 const toolbox = useToolbox();
+
+const canClickOutside = ref(false);
+useTimeoutFn(() => {
+  canClickOutside.value = true;
+}, props.persistenceTimeout);
 
 const isOpen = defineModel<boolean>({
   default: false,
@@ -123,7 +129,7 @@ function onCancel() {
 }
 
 function onClickOutside() {
-  if (!props.persistent) {
+  if (!props.persistent && canClickOutside.value) {
     hide();
   }
 }
