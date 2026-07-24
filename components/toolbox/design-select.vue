@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import type { SaveDesignFormData } from '@/components/dialog/designs/save.vue';
 
+const dialog = useDialog();
 const { groups, designs, categories, saveDesign, deleteDesign } =
   useSavedDesigns();
 const circuitSimulation = injectCircuitSimulation();
@@ -131,9 +132,11 @@ function loadOption(opt: DesignRecord) {
 }
 
 function confirmLoad(opt: DesignRecord) {
-  if (confirm(`Are you sure you want to load "${opt.name}"?`)) {
-    loadOption(opt);
-  }
+  dialog.confirm(`Are you sure you want to load "${opt.name}"?`).then((ok) => {
+    if (ok) {
+      loadOption(opt);
+    }
+  });
 }
 
 function onSelect(opt: DesignRecord) {
@@ -179,7 +182,11 @@ function onEdit() {
 
 async function onDelete() {
   const opt = selected.value[0];
-  if (opt?.id && confirm(`Are you sure you want to delete "${opt.name}"?`)) {
+  if (!opt?.id) return;
+  const ok = await dialog.confirm(
+    `Are you sure you want to delete "${opt.name}"?`,
+  );
+  if (ok) {
     await deleteDesign(opt.id);
     selected.value = [];
     saveDialog.close();

@@ -95,6 +95,7 @@
         </div>
       </div>
     </template>
+    <DialogUseDialogs />
   </NuxtLayout>
 </template>
 

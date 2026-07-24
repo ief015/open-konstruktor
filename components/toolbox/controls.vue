@@ -142,7 +142,7 @@ const toolkit: (ToolkitItem | 'divider')[] = [
   },
 ];
 
-const { mode, modifiers, ignoreKeyShortcuts } = useToolbox();
+const { mode, modifiers } = useToolbox();
 
 const status = useStatusBar();
 
@@ -164,7 +164,6 @@ function onClickTool(item: ToolkitItem) {
 }
 
 useEventListener('keypress', (ev) => {
-  if (ignoreKeyShortcuts.value) return;
   if (ev.shiftKey || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   const k = ev.key.toLowerCase();
   const item = toolkit.find((item) => {
@@ -176,7 +175,6 @@ useEventListener('keypress', (ev) => {
 });
 
 useEventListener('keydown', (ev) => {
-  if (ignoreKeyShortcuts.value) return;
   const k = ev.key.toLowerCase();
   if (k == 'shift') {
     modifiers.shift = true;

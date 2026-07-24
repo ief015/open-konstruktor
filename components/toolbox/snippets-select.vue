@@ -81,6 +81,7 @@
 import type { SaveSnippetFormData } from '@/components/dialog/snippets/save.vue';
 import { FieldGraph } from '@/simulation';
 
+const dialog = useDialog();
 const { groups, snippets, categories, saveSnippet, deleteSnippet } =
   useSavedSnippets();
 const {
@@ -200,10 +201,11 @@ function onEdit() {
 
 async function onDelete() {
   const opt = selected.value[0];
-  if (
-    opt?.id &&
-    confirm(`Are you sure you want to delete snippet "${opt.name}"?`)
-  ) {
+  if (!opt?.id) return;
+  const ok = await dialog.confirm(
+    `Are you sure you want to delete snippet "${opt.name}"?`,
+  );
+  if (ok) {
     await deleteSnippet(opt.id);
     selected.value = [];
     saveDialog.close();
