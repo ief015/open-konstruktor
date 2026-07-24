@@ -1,3 +1,13 @@
+import type { InputHTMLAttributes, InputTypeHTMLAttribute } from 'vue';
+
+export type PromptInfo<TValue = any> = {
+  type: InputTypeHTMLAttribute;
+  model?: TValue;
+  label?: string;
+  required?: boolean;
+  inputProps?: any;
+};
+
 export type DialogInfo<TData = any> = {
   /**
    * Unique dialog identifier.
@@ -14,6 +24,7 @@ export type DialogInfo<TData = any> = {
   persistent: boolean;
   ok: boolean | string;
   cancel: boolean | string;
+  prompt?: PromptInfo<TData> | PromptInfo[];
   onOk?: (data?: TData) => any;
   onCancel?: () => any;
   onHide?: () => any;
@@ -66,6 +77,9 @@ export function useDialog() {
       ...InitDefaults,
       ...init,
     };
+    if (info.prompt) {
+      info.prompt = reactive(structuredClone(info.prompt));
+    }
     dialogs.value.push(info);
     return info;
   }
