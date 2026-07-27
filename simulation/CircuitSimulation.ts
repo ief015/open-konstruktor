@@ -42,6 +42,8 @@ export interface ProbeInfo {
   label: string;
   layer?: GraphLayer;
   layerPosition: Point;
+  breakOnRise?: boolean;
+  breakOnFall?: boolean;
 }
 
 type NodeSequenceMap<TNode extends NetworkNode = PinNode> = Map<
@@ -320,10 +322,11 @@ export class CircuitSimulation implements ISimulation {
 
   /**
    * Find verification errors for all pins on a specific frame.
-   * @param frame Frame to verify.
+   * @param frame Frame to verify. Default is last frame.
    * @returns Array of sequence pairs that do not match on the given frame.
    */
-  public findFrameVerificationErrors(frame: number) {
+  public findFrameVerificationErrors(frame?: number) {
+    frame ??= this.getCurrentFrame() - 1;
     const expectedOutputs = this.expectedOutputs.entries().toArray();
     const sequencePairs: SequencePair[] = expectedOutputs.map(
       ([pin, expected]) => {
@@ -342,6 +345,51 @@ export class CircuitSimulation implements ISimulation {
         return !isEq ? pair : null;
       })
       .filter((e) => e !== null);
+  }
+
+  /**
+   * Find probes whose breakpoints are triggered on the given frame.
+   * @param frame Frame to check. Default is last frame.
+   */
+  public findProbeBreakpoints(frame?: number): ProbeInfo[] {
+    frame ??= this.getCurrentFrame() - 1;
+    const triggeredProbes: ProbeInfo[] = [];
+    for (const probe of this.probes) {
+      if (!probe.breakOnFall && !probe.breakOnRise) continue;
+      const recordable = this.probedNodes.get(probe);
+      if (!recordable) continue;
+      const sequence = this.recorder.get(recordable);
+      const state = sequence?.getFrames()[frame];
+      if (state === undefined) continue;
+      if (state && probe.breakOnRise) {
+        triggeredProbes.push(probe);
+      } else if (!state && probe.breakOnFall) {
+        triggeredProbes.push(probe);
+      }
+    }
+    return triggeredProbes;
+  }
+
+  /**
+   * Returns `true` if any probe with a breakpoint is triggered on the given frame.
+   * @param frame Frame to check. Default is last frame.
+   */
+  public someProbeBreaks(frame?: number): boolean {
+    frame ??= this.getCurrentFrame() - 1;
+    for (const probe of this.probes) {
+      if (!probe.breakOnFall && !probe.breakOnRise) continue;
+      const recordable = this.probedNodes.get(probe);
+      if (!recordable) continue;
+      const sequence = this.recorder.get(recordable);
+      const state = sequence?.getFrames()[frame];
+      if (state === undefined) continue;
+      if (state && probe.breakOnRise) {
+        return true;
+      } else if (!state && probe.breakOnFall) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public printHistory(options: PrintRecordingOptions = {}) {

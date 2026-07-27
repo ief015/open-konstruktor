@@ -18,26 +18,35 @@
       </div>
       <component v-else :is="dialog.body" />
     </template>
-    <div
-      v-for="(prompt, idx) in dialog.prompt
-        ? Array.isArray(dialog.prompt)
-          ? dialog.prompt
-          : [dialog.prompt]
-        : []"
-      :key="idx"
-    >
-      <label v-if="prompt.label" :for="`prompt-${dialog.id}-${idx}`">
-        {{ prompt.label }}
-        <span v-if="prompt.required" class="text-red-500">*</span>
-      </label>
-      <br />
-      <input
-        v-bind="prompt.inputProps"
-        v-model="prompt.model"
-        :id="`prompt-${dialog.id}-${idx}`"
-        :type="prompt.type"
-        :required="prompt.required"
-      />
+    <div class="flex flex-col gap-2">
+      <div
+        v-for="(prompt, idx) in dialog.prompt
+          ? Array.isArray(dialog.prompt)
+            ? dialog.prompt
+            : [dialog.prompt]
+          : []"
+        :key="idx"
+      >
+        <label v-if="prompt.label" :for="`prompt-${dialog.id}-${idx}`">
+          {{ prompt.label }}
+          <span v-if="prompt.required" class="text-red-500">*</span>
+        </label>
+        <div class="flex flex-row items-center justify-start gap-1">
+          <input
+            v-bind="prompt.inputProps"
+            v-model="prompt.model"
+            :id="`prompt-${dialog.id}-${idx}`"
+            :type="prompt.type"
+            :required="prompt.required"
+          />
+          <label v-if="prompt.labelInline" :for="`prompt-${dialog.id}-${idx}`">
+            {{ prompt.labelInline }}
+            <span v-if="prompt.required && !prompt.label" class="text-red-500">
+              *
+            </span>
+          </label>
+        </div>
+      </div>
     </div>
   </Dialog>
 </template>

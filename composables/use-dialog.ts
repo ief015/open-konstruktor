@@ -4,6 +4,7 @@ export type PromptInfo<TValue = any> = {
   type: InputTypeHTMLAttribute;
   model?: TValue;
   label?: string;
+  labelInline?: string;
   required?: boolean;
   inputProps?: any;
 };

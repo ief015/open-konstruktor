@@ -34,7 +34,10 @@ import {
   stepViewScale,
   zoomAtPoint,
 } from '@/utils/field-view';
-import { dispatchFieldProbeAction } from '@/components/circuit/field-events';
+import {
+  dispatchFieldProbeAction,
+  useFieldProbeActionListener,
+} from '@/components/circuit/field-events';
 import type { InputHTMLAttributes } from 'vue';
 
 const canvas = useTemplateRef('canvas');
@@ -274,6 +277,44 @@ function renderHot() {
   canvasDirty.value = true;
 }
 
+function drawProbes(ctx: CanvasRenderingContext2D) {
+  const probes = sim.value?.getProbes() ?? [];
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#000';
+  for (const probe of probes) {
+    const [x, y] = probe.layerPosition;
+    const tx = x * TILE_SIZE + TILE_SIZE / 2 + 0.5;
+    const ty = y * TILE_SIZE + TILE_SIZE / 2;
+    ctx.fillStyle = '#88ffffee';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - 4, ty - 9);
+    ctx.lineTo(tx + 4, ty - 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (probe.breakOnRise || probe.breakOnFall) {
+      ctx.fillStyle = '#c00';
+      ctx.beginPath();
+      if (probe.breakOnRise && probe.breakOnFall) {
+        ctx.rect(tx - 2, ty - 2 - 9, 4, 4);
+      } else if (probe.breakOnFall) {
+        ctx.moveTo(tx, ty - 6);
+        ctx.lineTo(tx - 3, ty - 4 - 7);
+        ctx.lineTo(tx + 3, ty - 4 - 7);
+        ctx.closePath();
+      } else if (probe.breakOnRise) {
+        ctx.moveTo(tx, ty - 4 - 8);
+        ctx.lineTo(tx - 3, ty - 7);
+        ctx.lineTo(tx + 3, ty - 7);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
 function renderOverlay() {
   const ctx = canvasLayers['overlay'].getContext('2d');
   if (!ctx) throw new Error('Could not get overlay canvas context');
@@ -296,23 +337,7 @@ function renderOverlay() {
       ctx.fillText(label, tx, ty, tw);
     }
   }
-  // Draw probes
-  const probes = sim.value?.getProbes() ?? [];
-  ctx.fillStyle = '#88ffffee';
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  for (const probe of probes) {
-    const [x, y] = probe.layerPosition;
-    const tx = x * TILE_SIZE + TILE_SIZE / 2 + 0.5;
-    const ty = y * TILE_SIZE + TILE_SIZE / 2;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(tx - 4, ty - 9);
-    ctx.lineTo(tx + 4, ty - 9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
+  drawProbes(ctx);
   if (!isRunning.value) {
     // Draw selection box
     if (selectionStart.value && selectionEnd.value) {
@@ -410,7 +435,7 @@ function draw(mode: ToolboxMode, coordA: Point, coordB: Point) {
   queueAnimFuncs.add(() => renderField(bounds));
 }
 
-function toggleProbe(coord: Point, layer?: GraphLayer, named?: boolean) {
+function toggleProbe(coord: Point, layer?: GraphLayer, openOptions?: boolean) {
   if (!sim.value) return;
   if (!field.value.isInBounds(coord)) return;
   const existing = sim.value.getProbesAt(coord, layer);
@@ -422,22 +447,36 @@ function toggleProbe(coord: Point, layer?: GraphLayer, named?: boolean) {
   } else {
     const probe = sim.value.addProbeAt(coord, layer);
     dispatchFieldProbeAction('added', [probe]);
-    if (named) {
+    if (openOptions) {
       dialog.create({
         title: 'Label Probe',
-        prompt: {
-          type: 'text',
-          model: probe.label,
-          required: true,
-          label: 'Label',
-          inputProps: {
-            maxlength: 30,
-            autofocus: true,
-          } as InputHTMLAttributes,
-        },
-        onOk(data) {
-          probe.label = data;
-          dispatchFieldProbeAction('renamed', [probe]);
+        prompt: [
+          {
+            type: 'text',
+            model: probe.label,
+            required: true,
+            label: 'Name',
+            inputProps: {
+              maxlength: 30,
+              autofocus: true,
+            } as InputHTMLAttributes,
+          },
+          {
+            type: 'checkbox',
+            model: probe.breakOnRise,
+            labelInline: 'Pause on Rise',
+          },
+          {
+            type: 'checkbox',
+            model: probe.breakOnFall,
+            labelInline: 'Pause on Fall',
+          },
+        ],
+        onOk([label, breakOnRise, breakOnFall]) {
+          probe.label = String(label);
+          probe.breakOnRise = Boolean(breakOnRise);
+          probe.breakOnFall = Boolean(breakOnFall);
+          dispatchFieldProbeAction('updated', [probe]);
         },
       });
     }
@@ -851,7 +890,7 @@ useEventListener(canvas, 'mousedown', (e) => {
           case 'toggle-probe':
             toggleProbe(mouseToGrid(...pointerCoords(e)));
             break;
-          case 'toggle-probe-named':
+          case 'toggle-probe-options':
             toggleProbe(mouseToGrid(...pointerCoords(e)), undefined, true);
             break;
           default:
@@ -1057,6 +1096,12 @@ useMenuBarListener((event) => {
     case 'edit/delete':
       deleteSelection();
       break;
+  }
+});
+
+useFieldProbeActionListener((e) => {
+  if (e.action === 'updated') {
+    queueAnimFuncs.add(renderOverlay);
   }
 });
 
