@@ -75,6 +75,7 @@ const COLOR_CHART = '#FFF7E2';
 const COLOR_SCOPE_LINE = '#000';
 const COLOR_SCOPE_HINT = '#888';
 const COLOR_SCOPE_TIME_LINE = '#F00';
+const COLOR_BREAKPOINT = '#C00';
 const COLOR_GRID_LINE = '#BFBBB1';
 const COLOR_VERIFY_PASS = '#080';
 const COLOR_VERIFY_FAIL = '#800';
@@ -301,7 +302,29 @@ function renderScope() {
     ctx.strokeStyle = COLOR_SCOPE_LINE;
     for (const probe of vsim.getProbes()) {
       ctx.translate(0, SCOPE_ROW_HEIGHT_PX);
+      if (probe.breakOnRise || probe.breakOnFall) {
+        ctx.fillStyle = COLOR_BREAKPOINT;
+        ctx.beginPath();
+        const offsetX = SCOPE_LABEL_WIDTH_PX - 2;
+        const offsetY = -SCOPE_ROW_HEIGHT_PX / 1.5;
+        if (probe.breakOnRise && probe.breakOnFall) {
+          ctx.rect(offsetX - 4, offsetY - 2, 4, 4);
+        } else if (probe.breakOnRise) {
+          ctx.moveTo(offsetX - 2, offsetY - 2);
+          ctx.lineTo(offsetX - 4, offsetY + 2);
+          ctx.lineTo(offsetX + 0, offsetY + 2);
+          ctx.closePath();
+        } else if (probe.breakOnFall) {
+          ctx.moveTo(offsetX - 2, offsetY + 2);
+          ctx.lineTo(offsetX - 4, offsetY - 2);
+          ctx.lineTo(offsetX + 0, offsetY - 2);
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
       if (probe.label) {
+        ctx.fillStyle = COLOR_SCOPE_LINE;
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, baseline);

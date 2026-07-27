@@ -464,12 +464,12 @@ function toggleProbe(coord: Point, layer?: GraphLayer, openOptions?: boolean) {
           {
             type: 'checkbox',
             model: probe.breakOnRise,
-            labelInline: 'Break on Rise',
+            labelInline: 'Pause on Rise',
           },
           {
             type: 'checkbox',
             model: probe.breakOnFall,
-            labelInline: 'Break on Fall',
+            labelInline: 'Pause on Fall',
           },
         ],
         onOk([label, breakOnRise, breakOnFall]) {
