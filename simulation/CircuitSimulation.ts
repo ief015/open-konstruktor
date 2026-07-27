@@ -346,6 +346,51 @@ export class CircuitSimulation implements ISimulation {
       .filter((e) => e !== null);
   }
 
+  /**
+   * Find probes whose breakpoints are triggered on the given frame.
+   * @param frame Frame to check. Default is current frame.
+   */
+  public findProbeBreakpoints(frame?: number): ProbeInfo[] {
+    frame ??= this.getCurrentFrame();
+    const triggeredProbes: ProbeInfo[] = [];
+    for (const probe of this.probes) {
+      if (!probe.breakOnFall && !probe.breakOnRise) continue;
+      const recordable = this.probedNodes.get(probe);
+      if (!recordable) continue;
+      const sequence = this.recorder.get(recordable);
+      const state = sequence?.getFrames()[frame];
+      if (state === undefined) continue;
+      if (state && probe.breakOnRise) {
+        triggeredProbes.push(probe);
+      } else if (!state && probe.breakOnFall) {
+        triggeredProbes.push(probe);
+      }
+    }
+    return triggeredProbes;
+  }
+
+  /**
+   * Returns `true` if any probe with a breakpoint is triggered on the given frame.
+   * @param frame Frame to check. Default is current frame.
+   */
+  public someProbeBreaks(frame?: number): boolean {
+    frame ??= this.getCurrentFrame();
+    for (const probe of this.probes) {
+      if (!probe.breakOnFall && !probe.breakOnRise) continue;
+      const recordable = this.probedNodes.get(probe);
+      if (!recordable) continue;
+      const sequence = this.recorder.get(recordable);
+      const state = sequence?.getFrames()[frame];
+      if (state === undefined) continue;
+      if (state && probe.breakOnRise) {
+        return true;
+      } else if (!state && probe.breakOnFall) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public printHistory(options: PrintRecordingOptions = {}) {
     const {
       highSymbol = '1',
