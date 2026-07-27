@@ -46,9 +46,15 @@ export function useCircuitSimulation() {
       const vsim = sim.value;
       const lastFrame = vsim.getCurrentFrame();
       let finished = vsim.step();
-      if (!finished && pauseOnError.value) {
-        const errors = vsim.findFrameVerificationErrors(lastFrame);
-        if (errors.length > 0) {
+      if (!finished) {
+        if (pauseOnError.value) {
+          const errors = vsim.findFrameVerificationErrors(lastFrame);
+          if (errors.length > 0) {
+            pause();
+            cancelRemainingSteps();
+          }
+        }
+        if (vsim.someProbeBreaks(lastFrame)) {
           pause();
           cancelRemainingSteps();
         }
