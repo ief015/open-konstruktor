@@ -322,10 +322,11 @@ export class CircuitSimulation implements ISimulation {
 
   /**
    * Find verification errors for all pins on a specific frame.
-   * @param frame Frame to verify.
+   * @param frame Frame to verify. Default is last frame.
    * @returns Array of sequence pairs that do not match on the given frame.
    */
-  public findFrameVerificationErrors(frame: number) {
+  public findFrameVerificationErrors(frame?: number) {
+    frame ??= this.getCurrentFrame() - 1;
     const expectedOutputs = this.expectedOutputs.entries().toArray();
     const sequencePairs: SequencePair[] = expectedOutputs.map(
       ([pin, expected]) => {
@@ -348,10 +349,10 @@ export class CircuitSimulation implements ISimulation {
 
   /**
    * Find probes whose breakpoints are triggered on the given frame.
-   * @param frame Frame to check. Default is current frame.
+   * @param frame Frame to check. Default is last frame.
    */
   public findProbeBreakpoints(frame?: number): ProbeInfo[] {
-    frame ??= this.getCurrentFrame();
+    frame ??= this.getCurrentFrame() - 1;
     const triggeredProbes: ProbeInfo[] = [];
     for (const probe of this.probes) {
       if (!probe.breakOnFall && !probe.breakOnRise) continue;
@@ -371,10 +372,10 @@ export class CircuitSimulation implements ISimulation {
 
   /**
    * Returns `true` if any probe with a breakpoint is triggered on the given frame.
-   * @param frame Frame to check. Default is current frame.
+   * @param frame Frame to check. Default is last frame.
    */
   public someProbeBreaks(frame?: number): boolean {
-    frame ??= this.getCurrentFrame();
+    frame ??= this.getCurrentFrame() - 1;
     for (const probe of this.probes) {
       if (!probe.breakOnFall && !probe.breakOnRise) continue;
       const recordable = this.probedNodes.get(probe);
