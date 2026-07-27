@@ -42,6 +42,8 @@ export interface ProbeInfo {
   label: string;
   layer?: GraphLayer;
   layerPosition: Point;
+  breakOnRise?: boolean;
+  breakOnFall?: boolean;
 }
 
 type NodeSequenceMap<TNode extends NetworkNode = PinNode> = Map<

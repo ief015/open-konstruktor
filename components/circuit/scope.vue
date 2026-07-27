@@ -463,7 +463,7 @@ useResizeObserver(canvasContainer, (e, o) => updateCanvasSize());
 useEventListener('resize', (e) => updateCanvasSize());
 
 useFieldProbeActionListener((e) => {
-  if (e.action === 'renamed') {
+  if (e.action === 'updated') {
     renderScope();
   }
 });

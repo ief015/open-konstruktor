@@ -1,6 +1,6 @@
 import type { ProbeInfo } from '@/simulation';
 
-export type FieldProbeAction = 'renamed' | 'added' | 'removed';
+export type FieldProbeAction = 'updated' | 'added' | 'removed';
 
 export class FieldProbeActionEvent extends Event {
   static readonly eventType = 'ok/field-probe-event';
