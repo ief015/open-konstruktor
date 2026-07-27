@@ -49,7 +49,7 @@
                 : COLOR_VERIFY_FAIL,
             }"
           >
-            {{ verificationResult.gradePercent }}%
+            {{ Math.trunc(verificationResult.gradePercent) }}%
           </span>
         </div>
         <div class="min-w-[20em]">
@@ -155,9 +155,9 @@ const verificationMessage = computed<string>(() => {
   } else if (!verifyResult.value) {
     return 'Verification test not yet completed';
   } else if (verifyResult.value.passed) {
-    return `Verification test passed (${verifyResult.value.gradePercent}%) - flagged as completed`;
+    return `Verification test passed (${Math.trunc(verifyResult.value.gradePercent)}%) - flagged as completed`;
   } else {
-    return `Verification test failed (${verifyResult.value.gradePercent}%)`;
+    return `Verification test failed (${Math.trunc(verifyResult.value.gradePercent)}%)`;
   }
 });
 

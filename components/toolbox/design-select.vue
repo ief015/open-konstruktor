@@ -93,7 +93,7 @@ const groupsSorted = computed(() => {
 
 function getAutoName() {
   const grade = verificationResult.value
-    ? `${verificationResult.value.gradePercent}%`
+    ? `${Math.trunc(verificationResult.value.gradePercent)}%`
     : 'Unverified';
   const date = new Date().toLocaleString();
   return `${grade} (${designScore.value}) - ${date}`;
