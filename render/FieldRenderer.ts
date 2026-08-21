@@ -89,10 +89,10 @@ export type FieldGraphTileDefinition = {
   mb1: number;
   pb1: number;
   nb1: number;
-  tx0: number;
-  tx1: number;
-  ty0: number;
-  ty1: number;
+  ix0: number;
+  ix1: number;
+  iy0: number;
+  iy1: number;
 };
 
 export type FieldGraphTileIndexMap = {
@@ -112,6 +112,12 @@ export type FieldGraphTileIndexMap = {
     [key in 'v' | 'h']: {
       [key in number]: number;
     };
+  };
+  pin: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
   };
 };
 
@@ -185,10 +191,10 @@ const KOHCTPYKTOP_TILE_DEFINITION: FieldGraphTileDefinition = {
   mb1: 49,
   pb1: 54,
   nb1: 52,
-  tx0: 50,
-  tx1: 51,
-  ty0: 58,
-  ty1: 59,
+  ix0: 50,
+  ix1: 51,
+  iy0: 58,
+  iy1: 59,
 };
 
 export type FieldGraphTileRenderBounds = [
@@ -316,6 +322,12 @@ function createTileIndexMap(
         [FieldGraphTileType.PSilicon]: def.pb1,
         [FieldGraphTileType.NSilicon]: def.nb1,
       },
+    },
+    pin: {
+      left: def.ix0,
+      right: def.ix1,
+      top: def.iy0,
+      bottom: def.iy1,
     },
   };
 }
