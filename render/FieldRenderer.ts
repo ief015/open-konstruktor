@@ -184,7 +184,7 @@ const KOHCTPYKTOP_TILE_DEFINITION: FieldGraphTileDefinition = {
   pg: 55,
   pg1: 63,
   ng: 53,
-  ng1: 51,
+  ng1: 61,
   mb: 57,
   pb: 62,
   nb: 60,
@@ -525,16 +525,15 @@ export class FieldRenderer {
 
   /**
    * Renders a tile depending on its type and connections.
-   * If a numerical direction is given, the tile will be rotated accordingly.
-   * If a direction is false, the tile will be rendered without connections.
+   * If a connection direction is given, the tile also render the connections.
+   * If a direction is null, the tile will be rendered without connections.
    */
   protected renderTile(
     ctx: CanvasRenderingContext2D,
     tile: FieldGraphTileType,
-    xConnectionDir: TileRenderDirection,
-    yConnectionDir: TileRenderDirection,
+    xConnectionDir: TileRenderDirection = null,
+    yConnectionDir: TileRenderDirection = null,
   ) {
-    if (!ctx) return;
     const tiles = this.spriteIndexMap;
     const renderer = this.spriteRenderer;
     const tileSize = TILE_SIZE - 1;
