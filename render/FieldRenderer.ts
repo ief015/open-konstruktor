@@ -15,6 +15,8 @@ import {
 import { FieldGraph, Network, getNodeState } from '@/simulation';
 import { TILE_SIZE, applyFieldViewTransform } from '@/utils/field-view';
 
+const images = useImageLoader();
+
 /**
  * -1 = prev connection, 0 = prev+next, 1 = next, null = no connection
  */
@@ -677,7 +679,6 @@ export class FieldRenderer {
         bounds: bounds ? [left, top, right, bottom] : undefined,
       });
     }
-    const images = useImageLoader();
     if (silicon) {
       const ctx = ctxSilicon;
       const siliconLayer = data.getLayer(Layer.Silicon);
