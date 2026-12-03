@@ -59,12 +59,22 @@ export class SpriteRenderer {
     return loader.findImageAsync(this.spritesheet.src);
   }
 
+  public isValidSpriteIndex(index: number): boolean {
+    const { columns, rows } = this.definition;
+    return index >= 0 && index < columns * rows;
+  }
+
   public getSpriteRect(index: number): SpriteRect {
     if (this.spriteRectCache.hasOwnProperty(index)) {
       return this.spriteRectCache[index];
     }
     const { columns, rows, gutterX, gutterY, spriteWidth, spriteHeight } =
       this.definition;
+    if (index < 0 || index >= columns * rows) {
+      throw new Error(
+        `Sprite index ${index} is out of bounds for spritesheet with ${columns} columns and ${rows} rows.`,
+      );
+    }
     const x = (index % columns) * (spriteWidth + gutterX);
     const y = Math.floor(index / columns) * (spriteHeight + gutterY);
     const rect = { x, y, width: spriteWidth, height: spriteHeight };
@@ -75,38 +85,53 @@ export class SpriteRenderer {
   public drawSprite(
     ctx: CanvasRenderingContext2D,
     idx: number,
-    translateX: number,
-    translateY: number,
+    translateX?: number,
+    translateY?: number,
+  ): void;
+  public drawSprite(
+    ctx: CanvasRenderingContext2D,
+    rect: SpriteRect,
+    translateX?: number,
+    translateY?: number,
+  ): void;
+  public drawSprite(
+    ctx: CanvasRenderingContext2D,
+    idxOrRect: number | SpriteRect,
+    translateX?: number,
+    translateY?: number,
   ): void {
-    const { x, y, width, height } = this.getSpriteRect(idx);
+    const { x, y, width, height } =
+      typeof idxOrRect === 'number' ? this.getSpriteRect(idxOrRect) : idxOrRect;
     ctx.drawImage(
       this.spritesheet,
       x,
       y,
       width,
       height,
-      translateX,
-      translateY,
+      translateX ?? 0,
+      translateY ?? 0,
       width,
       height,
     );
-  }
-
-  public drawSprites(
-    ctx: CanvasRenderingContext2D,
-    sprites: [idx: number, translateX: number, translateY: number][],
-  ): void {
-    for (const [idx, tx, ty] of sprites) {
-      this.drawSprite(ctx, idx, tx, ty);
-    }
   }
 
   public drawSpriteBatch(
     ctx: CanvasRenderingContext2D,
     idx: number,
     batchTranslate: [translateX: number, translateY: number][],
+  ): void;
+  public drawSpriteBatch(
+    ctx: CanvasRenderingContext2D,
+    rect: SpriteRect,
+    batchTranslate: [translateX: number, translateY: number][],
+  ): void;
+  public drawSpriteBatch(
+    ctx: CanvasRenderingContext2D,
+    idxOrRect: number | SpriteRect,
+    batchTranslate: [translateX: number, translateY: number][],
   ): void {
-    const { x, y, width, height } = this.getSpriteRect(idx);
+    const { x, y, width, height } =
+      typeof idxOrRect === 'number' ? this.getSpriteRect(idxOrRect) : idxOrRect;
     for (const [tx, ty] of batchTranslate) {
       ctx.drawImage(
         this.spritesheet,

@@ -131,6 +131,18 @@ export class FieldGraph {
     return [0, 0];
   }
 
+  public isInPin(col: number, row: number): boolean;
+  public isInPin(point: Point): boolean;
+  public isInPin(col: Point | number, row?: number): boolean {
+    if (this.data instanceof CircuitDesignData) {
+      if (typeof col === 'number') {
+        return this.data.isInPin(col as number, row!);
+      }
+      return this.data.isInPin(col[0], col[1]);
+    }
+    return false;
+  }
+
   public getData(): Readonly<DesignData> {
     return this.data;
   }
