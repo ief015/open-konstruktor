@@ -32,6 +32,7 @@ export function useMenuItems() {
   const levelItems = computed((): MenuBarItem[] =>
     loaders.map(mapLoaderToMenuItem),
   );
+  const debugFlags = useDebugFlags();
   const items = computed((): MenuBarItem[] => [
     {
       id: 'file',
@@ -124,7 +125,20 @@ export function useMenuItems() {
           disabled: !fieldGraph.value,
         },
         'divider',
-        { id: 'view/toggle-debug', label: 'Toggle Debug' },
+        {
+          id: 'view/debug',
+          label: 'Debug',
+          items: [
+            {
+              id: 'view/debug/show',
+              label: debugFlags.show.value ? 'Hide Debug' : 'Show Debug',
+            },
+            {
+              id: 'view/debug/flags',
+              label: 'Options',
+            },
+          ],
+        },
       ],
     },
     {

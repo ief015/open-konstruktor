@@ -12,7 +12,7 @@ export type GateType = 'pnp' | 'npn';
 export class GateNode {
   /** Paths for current propagation when gate is "open" */
   public currentPaths: PathNode[] = [];
-  /** Paths for switching state */
+  /** Paths for switching state. Gate is active if any of these path states are high */
   public basePaths: PathNode[] = [];
   /** Gates are considered "open" if `active === isNPN` */
   public active: boolean = false;

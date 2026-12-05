@@ -9,8 +9,6 @@ import type { ShallowRef } from 'vue';
 export type OnStepAnimHandler = () => void;
 export type OnCompleteHandler = (result?: VerificationResult) => void;
 
-export type StepMode = 'fixed' | 'vsync' | 'realtime';
-
 let nextID = 0;
 
 export function useCircuitSimulation() {
