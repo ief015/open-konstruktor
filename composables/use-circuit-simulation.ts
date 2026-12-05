@@ -33,12 +33,15 @@ export function useCircuitSimulation() {
   const timer = useSimulationTimer({
     onStart() {
       sim.value.reset();
+      currentFrame.value = sim.value.getCurrentFrame();
     },
     onStop() {
       sim.value.reset(false);
+      currentFrame.value = sim.value.getCurrentFrame();
     },
     onReset() {
       sim.value.reset();
+      currentFrame.value = sim.value.getCurrentFrame();
     },
     onStep(cancelRemainingSteps) {
       const vsim = sim.value;

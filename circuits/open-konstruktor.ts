@@ -1,5 +1,5 @@
 import { type CircuitSimulationFactories } from '@/circuits';
-import { CircuitSimulation, Sequence } from '@/simulation';
+import { CircuitSimulation, Sequence, ToleranceValidator } from '@/simulation';
 import { assignVCC } from '@/simulation/PinNode';
 import { createSequencesFromInputs } from '@/utils/sequence';
 
@@ -771,6 +771,7 @@ const openkonstruktor: CircuitSimulationFactories = {
         {
           key: '36 DUAL 2-INPUT CLOCKED AND GATE',
           label: '36 - DUAL 2-INPUT CLOCKED AND GATE',
+          pinRows: 7,
           setup: (network) => {
             const [
               pinVCC0,
@@ -856,6 +857,144 @@ const openkonstruktor: CircuitSimulationFactories = {
     {
       category: '41 - 50',
       items: [],
+    },
+    {
+      category: 'Unsorted',
+      items: [
+        {
+          key: '8-BIT ADDER WITH CARRY',
+          label: '8-BIT ADDER WITH CARRY',
+          pinRows: 8 + 8 + 3,
+          width: 72,
+          setup: (network) => {
+            const pins = network.getPinNodes();
+            const [
+              pinVCC0,
+              pinVCC1,
+              pinA0,
+              pinS0,
+              pinA1,
+              pinS1,
+              pinA2,
+              pinS2,
+              pinA3,
+              pinS3,
+              pinA4,
+              pinS4,
+              pinA5,
+              pinS5,
+              pinA6,
+              pinS6,
+              pinA7,
+              pinS7,
+              pinNC8,
+              pinNC9,
+              pinB0,
+              pinNC0,
+              pinB1,
+              pinNC1,
+              pinB2,
+              pinNC2,
+              pinB3,
+              pinNC3,
+              pinB4,
+              pinNC4,
+              pinB5,
+              pinNC5,
+              pinB6,
+              pinNC6,
+              pinB7,
+              pinC,
+              pinVCC2,
+              pinVCC3,
+            ] = pins;
+            assignVCC(pinVCC0, pinVCC1, pinVCC2, pinVCC3);
+            [pinA0, pinA1, pinA2, pinA3, pinA4, pinA5, pinA6, pinA7].forEach(
+              (pin, i) => (pin.label = `A${i}`),
+            );
+            [pinB0, pinB1, pinB2, pinB3, pinB4, pinB5, pinB6, pinB7].forEach(
+              (pin, i) => (pin.label = `B${i}`),
+            );
+            [pinS0, pinS1, pinS2, pinS3, pinS4, pinS5, pinS6, pinS7].forEach(
+              (pin, i) => (pin.label = `S${i}`),
+            );
+            pinC.label = 'C';
+            const sim = new CircuitSimulation(network, 280 * 4);
+            sim.setValidator(new ToleranceValidator(97, 5));
+            const sequences = [
+              pinA0,
+              pinA1,
+              pinA2,
+              pinA3,
+              pinA4,
+              pinA5,
+              pinA6,
+              pinA7,
+              pinB0,
+              pinB1,
+              pinB2,
+              pinB3,
+              pinB4,
+              pinB5,
+              pinB6,
+              pinB7,
+            ].map((pin) => {
+              const seq = generateRandomSequence(280 * 4, 20, 0.5);
+              sim.setInputSequence(pin, seq);
+              return seq;
+            });
+            const [
+              seqS0,
+              seqS1,
+              seqS2,
+              seqS3,
+              seqS4,
+              seqS5,
+              seqS6,
+              seqS7,
+              seqC,
+            ] = createSequencesFromInputs(
+              sequences,
+              ({ inputs }) => {
+                const Ain = inputs.slice(0, 8);
+                const Bin = inputs.slice(8, 16);
+                const a = Ain.reduce(
+                  (acc, val, i) => acc + (val ? 1 << i : 0),
+                  0,
+                );
+                const b = Bin.reduce(
+                  (acc, val, i) => acc + (val ? 1 << i : 0),
+                  0,
+                );
+                const sum = (a + b) % 0b100000000;
+                const carry = a + b > 0b11111111;
+                return [
+                  !!(sum & (1 << 0)),
+                  !!(sum & (1 << 1)),
+                  !!(sum & (1 << 2)),
+                  !!(sum & (1 << 3)),
+                  !!(sum & (1 << 4)),
+                  !!(sum & (1 << 5)),
+                  !!(sum & (1 << 6)),
+                  !!(sum & (1 << 7)),
+                  carry,
+                ];
+              },
+              sim.getRunningLength(),
+            );
+            sim.setOutputSequence(pinS0, seqS0);
+            sim.setOutputSequence(pinS1, seqS1);
+            sim.setOutputSequence(pinS2, seqS2);
+            sim.setOutputSequence(pinS3, seqS3);
+            sim.setOutputSequence(pinS4, seqS4);
+            sim.setOutputSequence(pinS5, seqS5);
+            sim.setOutputSequence(pinS6, seqS6);
+            sim.setOutputSequence(pinS7, seqS7);
+            sim.setOutputSequence(pinC, seqC);
+            return sim;
+          },
+        },
+      ],
     },
   ],
 };
