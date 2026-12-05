@@ -140,33 +140,22 @@ let prevDrawingCoords: Point = [0, 0];
 const showPinLabels = ref(true);
 
 const perfRenderTime = ref(0);
-const debugFlags = reactive({
-  // TODO: UI to toggle debug flags?
-  enabled: true,
-  showMouseCanvasPosition: false,
-  showMouseGridPosition: true,
-  showLayersDataAtMouse: false,
-  showGridSize: false,
-  showViewPosition: false,
-  showViewBounds: false,
-  showRenderTime: true,
-  showStepsPerSecond: true,
-});
+const debug = useDebugFlags();
 const debugMsg = computed(() => {
-  if (!debugFlags.enabled) return '';
+  if (!debug.show.value) return '';
   const dbg: string[] = [];
   if (!canvasMouseOutside.value) {
-    if (debugFlags.showMouseCanvasPosition) {
+    if (debug.flags.value.mouse.showCanvasPosition) {
       const mouseX = canvasMouseX.value.toFixed(0);
       const mouseY = canvasMouseY.value.toFixed(0);
       dbg.push(`Mouse: [${mouseX}, ${mouseY}]`);
     }
-    if (debugFlags.showMouseGridPosition) {
+    if (debug.flags.value.mouse.showGridPosition) {
       const coordX = coordMouseX.value;
       const coordY = coordMouseY.value;
       dbg.push(`Coord: [${coordX}, ${coordY}]`);
     }
-    if (debugFlags.showLayersDataAtMouse) {
+    if (debug.flags.value.layers.showDataAtMouse) {
       const layers = field.value?.getData()?.getLayers();
       if (layers) {
         const layersInfo = layers.map(
@@ -177,22 +166,22 @@ const debugMsg = computed(() => {
       }
     }
   }
-  if (debugFlags.showGridSize) {
+  if (debug.flags.value.view.showGridSize) {
     dbg.push(`Grid: [${dimensions.value.columns}, ${dimensions.value.rows}]`);
   }
-  if (debugFlags.showViewPosition) {
+  if (debug.flags.value.view.showPosition) {
     const panX = viewX.value.toFixed(0);
     const panY = viewY.value.toFixed(0);
     dbg.push(`View: [${panX}, ${panY}]`);
   }
-  if (debugFlags.showViewBounds) {
+  if (debug.flags.value.view.showBounds) {
     const { minX, minY, maxX, maxY } = viewBounds.value;
     dbg.push(`View Bounds: min=[${minX}, ${minY}] max=[${maxX}, ${maxY}]`);
   }
-  if (debugFlags.showRenderTime) {
+  if (debug.flags.value.profiling.showRenderTime) {
     dbg.push(`Last render ms: ${perfRenderTime.value.toFixed(2)}`);
   }
-  if (debugFlags.showStepsPerSecond) {
+  if (debug.flags.value.profiling.showStepsPerSecond) {
     dbg.push(`Steps/s: ${stepsPerSecond.value.toFixed(2)}`);
   }
   return dbg.join('<br/>');
@@ -1049,9 +1038,6 @@ useMenuBarListener((event) => {
     case 'view/reset':
       resetView();
       queueAnimFuncs.add(renderAll);
-      break;
-    case 'view/toggle-debug':
-      debugFlags.enabled = !debugFlags.enabled;
       break;
     case 'view/zoom-in':
       zoomView(
