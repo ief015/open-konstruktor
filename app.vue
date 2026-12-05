@@ -231,15 +231,15 @@ watch(currentSimulation, (sim) => {
 
 <style scoped>
 .bottom-border {
-  border-bottom: 1px solid #111;
+  border-bottom: 1px solid #171717;
 }
 .top-border {
-  border-top: 1px solid #111;
+  border-top: 1px solid #171717;
 }
 .left-border {
-  border-left: 1px solid #111;
+  border-left: 1px solid #171717;
 }
 .right-border {
-  border-right: 1px solid #111;
+  border-right: 1px solid #171717;
 }
 </style>

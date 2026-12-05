@@ -25,6 +25,6 @@ defineEmits<{
 
 <style scoped>
 .modal-border {
-  border: 1px solid #111;
+  border: 1px solid #262626;
 }
 </style>
