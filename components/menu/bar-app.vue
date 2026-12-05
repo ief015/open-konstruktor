@@ -8,7 +8,7 @@
       no-hover-open
       @selected="onSelected"
     />
-    <Dialog v-model="showImportDialog" title="Import Design">
+    <Dialog v-model="showDialogs.import" title="Import Design">
       <div class="flex flex-col gap-2">
         <textarea
           ref="importTextArea"
@@ -26,11 +26,11 @@
           >
             Import
           </button>
-          <button @click="showImportDialog = false">Cancel</button>
+          <button @click="showDialogs.import = false">Cancel</button>
         </div>
       </template>
     </Dialog>
-    <Dialog v-model="showExportDialog" title="Export Design">
+    <Dialog v-model="showDialogs.export" title="Export Design">
       <div class="flex flex-col gap-2">
         <textarea
           readonly
@@ -50,10 +50,11 @@
           <button @click="onCopyExport" class="font-medium">
             {{ exportCopied ? 'Copied!' : 'Copy' }}
           </button>
-          <button @click="showExportDialog = false">Close</button>
+          <button @click="showDialogs.export = false">Close</button>
         </div>
       </template>
     </Dialog>
+    <DialogDebugFlags v-model="showDialogs.debugFlags" />
     <input
       type="file"
       ref="fileInputImportDesigns"
@@ -80,6 +81,7 @@ const circuitSimulation = injectCircuitSimulationOptional();
 const designs = useSavedDesigns();
 const snippets = useSavedSnippets();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
+const debug = useDebugFlags();
 
 const menuBar = useTemplateRef('menuBar');
 const importTextArea = useTemplateRef('importTextArea');
@@ -87,8 +89,11 @@ const exportTextArea = useTemplateRef('exportTextArea');
 const fileInputImportDesigns = useTemplateRef('fileInputImportDesigns');
 const fileInputImportSnippets = useTemplateRef('fileInputImportSnippets');
 
-const showImportDialog = ref(false);
-const showExportDialog = ref(false);
+const showDialogs = reactive({
+  import: false,
+  export: false,
+  debugFlags: false,
+});
 const exportCode = ref('');
 const exportIsKOHCTPYKTOPCompatible = ref(false);
 const exportCopied = ref(false);
@@ -96,7 +101,7 @@ const importCode = ref('');
 
 function onShowImportDialog() {
   importCode.value = '';
-  showImportDialog.value = true;
+  showDialogs.import = true;
   nextTick(() => {
     importTextArea.value?.focus();
   });
@@ -111,7 +116,7 @@ function onShowExportDialog() {
   exportIsKOHCTPYKTOPCompatible.value = !!(
     field.getData() as CircuitDesignData
   ).isKOHCTPYKTOPCompatible?.();
-  showExportDialog.value = true;
+  showDialogs.export = true;
   exportCopied.value = false;
   nextTick(() => {
     exportTextArea.value?.focus();
@@ -120,8 +125,9 @@ function onShowExportDialog() {
 }
 
 function closeAllDialogs() {
-  showImportDialog.value = false;
-  showExportDialog.value = false;
+  for (const key in showDialogs) {
+    showDialogs[key as keyof typeof showDialogs] = false;
+  }
 }
 
 function onCopyExport() {
@@ -137,7 +143,7 @@ function onImport() {
     if (!sim) return;
     sim.field.load(importCode.value);
     sim.load();
-    showImportDialog.value = false;
+    showDialogs.import = false;
   } catch (e: any) {
     dialog.alert(`Failed to import:\n${e.message ?? e}`);
   }
@@ -217,6 +223,12 @@ async function onSelected(id?: string) {
       });
       return;
     }
+    case 'view/debug/show':
+      debug.show.value = !debug.show.value;
+      return;
+    case 'view/debug/flags':
+      showDialogs.debugFlags = true;
+      return;
   }
 }
 
