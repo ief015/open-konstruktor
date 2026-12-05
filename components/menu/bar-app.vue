@@ -193,7 +193,8 @@ async function onFileSelectedSnippets(ev: Event) {
 
 async function onSelected(id?: string) {
   if (!id) return;
-  document.dispatchEvent(new MenuBarActionEvent(id));
+  const doDefault = document.dispatchEvent(new MenuBarActionEvent(id));
+  if (!doDefault) return;
   switch (id) {
     case 'file/import':
       onShowImportDialog();
