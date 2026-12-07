@@ -186,30 +186,36 @@ export class Network {
     return this.paths.length + this.gates.length + this.pins.length;
   }
 
-  // I barely know how everything under this line works. I'm sorry.
-  // TODO: Simplify this.
-
-  private buildPath(
-    fieldGraph: FieldGraph,
+  /**
+   * Fill-updates the node graph to the given path node starting from `point` on `layer`.
+   * @param field Field graph to query.
+   * @param point Starting point on the field.
+   * @param layer Starting layer on the field.
+   * @param node The path node used to assign to the node graph.
+   * @returns Array of field queries that represent gates found during the fill-update that are
+   * connected to the given path node.
+   */
+  private updateGraphForPath(
+    field: FieldGraph,
     point: Point,
     layer: GraphLayer,
-    node: PathNode,
+    node: PathNode = new PathNode(),
   ): FoundGate[] {
     const nodesAtPoint = this.getNodesAt(point, layer);
     if (nodesAtPoint.length > 0) {
       return [];
     }
     const foundGates: FoundGate[] = [];
-    const query = fieldGraph.query(point);
+    const query = field.query(point);
     if (layer === 'metal' && query.metal) {
       this.setGraphNode(point, 'metal', node);
       for (const adjMetal of query.metalConnections) {
         const { point } = adjMetal;
-        const more = this.buildPath(fieldGraph, point, 'metal', node);
+        const more = this.updateGraphForPath(field, point, 'metal', node);
         foundGates.push(...more);
       }
       if (query.via) {
-        const more = this.buildPath(fieldGraph, point, 'silicon', node);
+        const more = this.updateGraphForPath(field, point, 'silicon', node);
         foundGates.push(...more);
       }
     } else if (layer === 'silicon' && query.silicon) {
@@ -219,29 +225,38 @@ export class Network {
       this.setGraphNode(point, 'silicon', node);
       for (const adjSilicon of query.siliconConnections) {
         const { point } = adjSilicon;
-        const more = this.buildPath(fieldGraph, point, 'silicon', node);
+        const more = this.updateGraphForPath(field, point, 'silicon', node);
         foundGates.push(...more);
       }
       if (query.via) {
-        const more = this.buildPath(fieldGraph, point, 'metal', node);
+        const more = this.updateGraphForPath(field, point, 'metal', node);
         foundGates.push(...more);
       }
     }
     return foundGates;
   }
 
+  // TODO: Simplify this.
+  /**
+   * From `point` on `field`, build a gate node.
+   * @param field Field graph to query.
+   * @param point Point on the field where the gate is located.
+   * @param query Use this query data if already known.
+   * @returns A new gate node if one was built, and any found gates
+   */
   private buildGate(
     field: FieldGraph,
-    foundGate: FoundGate,
+    point: Point,
+    query?: QueryResult,
   ): {
     newGate?: GateNode;
     foundGates: FoundGate[];
   } {
-    const { query, point } = foundGate;
     const nodesAtPoint = this.getNodesAt(point, 'silicon');
     if (nodesAtPoint.length > 0) {
       return { foundGates: [] };
     }
+    query ??= field.query(point);
     const foundGates: FoundGate[] = [];
     const gate = new GateNode(query.silicon === 'p' ? 'pnp' : 'npn');
     this.setGraphNode(point, 'silicon', gate);
@@ -255,10 +270,11 @@ export class Network {
           const path = new PathNode();
           this.paths.push(path);
           gate.currentPaths.push(path);
-          const { foundGates: more, newGate } = this.buildGate(field, {
-            query: adjQuery,
-            point: adjSilicon.point,
-          });
+          const { foundGates: more, newGate } = this.buildGate(
+            field,
+            adjSilicon.point,
+            adjQuery,
+          );
           if (!newGate) {
             throw new Error('Failed to build gate');
           }
@@ -279,7 +295,12 @@ export class Network {
           }
         } else {
           const path = new PathNode();
-          const more = this.buildPath(field, adjSilicon.point, 'silicon', path);
+          const more = this.updateGraphForPath(
+            field,
+            adjSilicon.point,
+            'silicon',
+            path,
+          );
           if (more.length > 0) {
             this.paths.push(path);
             foundGates.push(...more);
@@ -319,7 +340,12 @@ export class Network {
       } else {
         const path = new PathNode();
         const pin = new PinNode(path);
-        const foundGates = network.buildPath(field, pinPoint, 'metal', path);
+        const foundGates = network.updateGraphForPath(
+          field,
+          pinPoint,
+          'metal',
+          path,
+        );
         gates.push(...foundGates);
         network.paths.push(path);
         network.pins.push(pin);
@@ -327,8 +353,8 @@ export class Network {
     }
     // Build gates and connected paths until no more new gates are found
     for (let i = 0; i < gates.length; i++) {
-      const gate = gates[i];
-      const { foundGates } = network.buildGate(field, gate);
+      const { point, query } = gates[i];
+      const { foundGates } = network.buildGate(field, point, query);
       gates.push(...foundGates);
     }
     return network;
