@@ -8,14 +8,16 @@
       no-hover-open
       @selected="onSelected"
     />
-    <DialogModal v-if="showImportDialog">
+    <Dialog v-model="showDialogs.import" title="Import Design">
       <div class="flex flex-col gap-2">
         <textarea
           ref="importTextArea"
-          class="max-w-sm w-[50vw] h-32 break-words text-sm"
+          class="w-[36rem] h-32 break-words text-sm font-mono resize-y"
           v-model="importCode"
           @keypress.enter="onImport"
         />
+      </div>
+      <template #actions>
         <div class="flex flex-row gap-2 justify-end">
           <button
             @click="onImport"
@@ -24,18 +26,20 @@
           >
             Import
           </button>
-          <button @click="showImportDialog = false">Cancel</button>
+          <button @click="showDialogs.import = false">Cancel</button>
         </div>
-      </div>
-    </DialogModal>
-    <DialogModal v-if="showExportDialog">
+      </template>
+    </Dialog>
+    <Dialog v-model="showDialogs.export" title="Export Design">
       <div class="flex flex-col gap-2">
         <textarea
           readonly
           ref="exportTextArea"
-          class="max-w-sm w-[50vw] h-32 break-words text-sm"
+          class="w-[36rem] h-32 break-words text-sm font-mono resize-y"
           :value="exportCode"
         />
+      </div>
+      <template #actions>
         <div class="flex flex-row justify-end items-center gap-2">
           <div
             v-if="!exportIsKOHCTPYKTOPCompatible"
@@ -46,10 +50,11 @@
           <button @click="onCopyExport" class="font-medium">
             {{ exportCopied ? 'Copied!' : 'Copy' }}
           </button>
-          <button @click="showExportDialog = false">Close</button>
+          <button @click="showDialogs.export = false">Close</button>
         </div>
-      </div>
-    </DialogModal>
+      </template>
+    </Dialog>
+    <DialogDebugFlags v-model="showDialogs.debugFlags" />
     <input
       type="file"
       ref="fileInputImportDesigns"
@@ -67,15 +72,16 @@
 
 <script setup lang="ts">
 import { MenuBarActionEvent } from '@/components/menu/bar-app-events';
-import { useWelcomeDialogListener } from '@/components/dialog/welcome/welcome-events';
+import { useWelcomeActionListener } from '@/components/welcome/welcome-events';
 import type { CircuitDesignData } from '@/serialization';
 
+const dialog = useDialog();
 const { items: menuItems } = useMenuItems();
 const circuitSimulation = injectCircuitSimulationOptional();
-const { ignoreKeyShortcuts } = useToolbox();
 const designs = useSavedDesigns();
 const snippets = useSavedSnippets();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
+const debug = useDebugFlags();
 
 const menuBar = useTemplateRef('menuBar');
 const importTextArea = useTemplateRef('importTextArea');
@@ -83,8 +89,11 @@ const exportTextArea = useTemplateRef('exportTextArea');
 const fileInputImportDesigns = useTemplateRef('fileInputImportDesigns');
 const fileInputImportSnippets = useTemplateRef('fileInputImportSnippets');
 
-const showImportDialog = ref(false);
-const showExportDialog = ref(false);
+const showDialogs = reactive({
+  import: false,
+  export: false,
+  debugFlags: false,
+});
 const exportCode = ref('');
 const exportIsKOHCTPYKTOPCompatible = ref(false);
 const exportCopied = ref(false);
@@ -92,7 +101,7 @@ const importCode = ref('');
 
 function onShowImportDialog() {
   importCode.value = '';
-  showImportDialog.value = true;
+  showDialogs.import = true;
   nextTick(() => {
     importTextArea.value?.focus();
   });
@@ -103,11 +112,11 @@ function onShowExportDialog() {
   if (!sim) return;
   const field = sim.field.field.value;
   if (!field) return;
-  exportCode.value = field.toSaveString() ?? '';
+  exportCode.value = field.toSaveString(64) ?? '';
   exportIsKOHCTPYKTOPCompatible.value = !!(
     field.getData() as CircuitDesignData
   ).isKOHCTPYKTOPCompatible?.();
-  showExportDialog.value = true;
+  showDialogs.export = true;
   exportCopied.value = false;
   nextTick(() => {
     exportTextArea.value?.focus();
@@ -116,8 +125,9 @@ function onShowExportDialog() {
 }
 
 function closeAllDialogs() {
-  showImportDialog.value = false;
-  showExportDialog.value = false;
+  for (const key in showDialogs) {
+    showDialogs[key as keyof typeof showDialogs] = false;
+  }
 }
 
 function onCopyExport() {
@@ -133,9 +143,9 @@ function onImport() {
     if (!sim) return;
     sim.field.load(importCode.value);
     sim.load();
-    showImportDialog.value = false;
+    showDialogs.import = false;
   } catch (e: any) {
-    alert(`Failed to import:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import:\n${e.message ?? e}`);
   }
 }
 
@@ -145,16 +155,17 @@ async function onFileSelectedDesigns(ev: Event) {
   const file = input.files[0];
   const data = await readFileJSON<SavedDesignsExport>(file);
   const imported = await designs.importDesigns(data).catch((e) => {
-    alert(`Failed to import designs:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import designs:\n${e.message ?? e}`, 'Error');
     throw e;
   });
   if (imported.some((result) => result.status === 'rejected')) {
-    alert(
+    dialog.alert(
       'Some designs failed to import. Please check the console for details.',
+      'Error',
     );
     console.error('Import designs results:', imported);
   } else {
-    alert('Designs imported successfully!');
+    dialog.alert('Designs imported successfully!', 'Import Designs');
   }
   fileInputImportDesigns.value!.value = '';
 }
@@ -165,23 +176,25 @@ async function onFileSelectedSnippets(ev: Event) {
   const file = input.files[0];
   const data = await readFileJSON<SavedSnippetsExport>(file);
   const imported = await snippets.importSnippets(data).catch((e) => {
-    alert(`Failed to import snippets:\n${e.message ?? e}`);
+    dialog.alert(`Failed to import snippets:\n${e.message ?? e}`, 'Error');
     throw e;
   });
   if (imported.some((result) => result.status === 'rejected')) {
-    alert(
+    dialog.alert(
       'Some snippets failed to import. Please check the console for details.',
+      'Error',
     );
     console.error('Import snippets results:', imported);
   } else {
-    alert('Snippets imported successfully!');
+    dialog.alert('Snippets imported successfully!', 'Import Snippets');
   }
   fileInputImportSnippets.value!.value = '';
 }
 
 async function onSelected(id?: string) {
   if (!id) return;
-  document.dispatchEvent(new MenuBarActionEvent(id));
+  const doDefault = document.dispatchEvent(new MenuBarActionEvent(id));
+  if (!doDefault) return;
   switch (id) {
     case 'file/import':
       onShowImportDialog();
@@ -211,6 +224,12 @@ async function onSelected(id?: string) {
       });
       return;
     }
+    case 'view/debug/show':
+      debug.show.value = !debug.show.value;
+      return;
+    case 'view/debug/flags':
+      showDialogs.debugFlags = true;
+      return;
   }
 }
 
@@ -220,7 +239,7 @@ useEventListener('keydown', (e) => {
   }
 });
 
-useWelcomeDialogListener((event) => {
+useWelcomeActionListener((event) => {
   switch (event.action) {
     case 'play-levels':
       menuBar.value?.openMenu('levels');
@@ -231,10 +250,5 @@ useWelcomeDialogListener((event) => {
 watch(importCode, (code) => {
   // remove newlines
   importCode.value = code.replace(/\r?\n|\r/g, '');
-});
-
-watch([showExportDialog, showImportDialog], (values) => {
-  // ignore toolbox keyboard shortcuts while dialogs are open
-  ignoreKeyShortcuts.value = values.some((v) => v);
 });
 </script>

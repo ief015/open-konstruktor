@@ -104,7 +104,7 @@ export class Network {
     }
 
     // Check for gates that should be toggled.
-    // This is done outside gated path propagation to introduce propagation delay.
+    // This is done outside gate current propagation to introduce propagation delay.
     for (const gate of this.gates) {
       const nextState = gate.basePaths.some((p) => p.state);
       if (nextState !== gate.active) {
@@ -143,9 +143,7 @@ export class Network {
           }
         }
       }
-      if (!anyChange) {
-        break;
-      }
+      if (!anyChange) break;
     }
     return this.dirty;
   }
@@ -184,24 +182,23 @@ export class Network {
     point: Point,
     layer: GraphLayer,
     node: PathNode,
-  ): FoundGate[] | undefined {
+  ): FoundGate[] {
     const nodesAtPoint = this.getNodesAt(point, layer);
     if (nodesAtPoint.length > 0) {
-      return;
+      return [];
     }
     const foundGates: FoundGate[] = [];
     const query = fieldGraph.query(point);
     if (layer === 'metal' && query.metal) {
       this.setGraphNode(point, 'metal', node);
       for (const adjMetal of query.metalConnections) {
-        foundGates.push(
-          ...(this.buildPath(fieldGraph, adjMetal.point, 'metal', node) ?? []),
-        );
+        const { point } = adjMetal;
+        const more = this.buildPath(fieldGraph, point, 'metal', node);
+        foundGates.push(...more);
       }
       if (query.via) {
-        foundGates.push(
-          ...(this.buildPath(fieldGraph, point, 'silicon', node) ?? []),
-        );
+        const more = this.buildPath(fieldGraph, point, 'silicon', node);
+        foundGates.push(...more);
       }
     } else if (layer === 'silicon' && query.silicon) {
       if (query.gate) {
@@ -209,15 +206,13 @@ export class Network {
       }
       this.setGraphNode(point, 'silicon', node);
       for (const adjSilicon of query.siliconConnections) {
-        foundGates.push(
-          ...(this.buildPath(fieldGraph, adjSilicon.point, 'silicon', node) ??
-            []),
-        );
+        const { point } = adjSilicon;
+        const more = this.buildPath(fieldGraph, point, 'silicon', node);
+        foundGates.push(...more);
       }
       if (query.via) {
-        foundGates.push(
-          ...(this.buildPath(fieldGraph, point, 'metal', node) ?? []),
-        );
+        const more = this.buildPath(fieldGraph, point, 'metal', node);
+        foundGates.push(...more);
       }
     }
     return foundGates;
@@ -273,7 +268,7 @@ export class Network {
         } else {
           const path = new PathNode();
           const more = this.buildPath(field, adjSilicon.point, 'silicon', path);
-          if (more) {
+          if (more.length > 0) {
             this.paths.push(path);
             foundGates.push(...more);
             if (query.gate === adjSilicon.direction) {
@@ -312,9 +307,7 @@ export class Network {
       } else {
         const path = new PathNode();
         const pin = new PinNode(path);
-        gates.push(
-          ...(network.buildPath(field, pinPoint, 'metal', path) ?? []),
-        );
+        gates.push(...network.buildPath(field, pinPoint, 'metal', path));
         network.paths.push(path);
         network.pins.push(pin);
       }

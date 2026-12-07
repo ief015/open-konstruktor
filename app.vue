@@ -60,9 +60,11 @@
             <CircuitControls class="w-full h-full" />
           </div>
         </div>
+        <div class="flex flex-col h-full justify-center items-center" v-else>
+          <Welcome class="max-w-[600px]" />
+        </div>
         <div class="absolute inset-x-0 top-0 flex flex-row justify-center">
           <DialogInfoBox class="m-2 w-[1000px]" v-if="currentSimulation" />
-          <DialogWelcome />
         </div>
       </div>
     </div>
@@ -93,11 +95,12 @@
         </div>
       </div>
     </template>
+    <DialogUseDialogs />
   </NuxtLayout>
 </template>
 
 <script setup lang="ts">
-import { useWelcomeDialogListener } from '@/components/dialog/welcome/welcome-events';
+import { useWelcomeActionListener } from '@/components/welcome/welcome-events';
 import { useMenuBarListener } from '@/components/menu/bar-app-events';
 import type { TabBarItem } from '@/components/tab/bar-item.vue';
 import type { UseCircuitSimulationReturn } from '@/composables/use-circuit-simulation';
@@ -110,6 +113,7 @@ const status = useStatusBar();
 const clipboard = useClipboard();
 provide('clipboard', clipboard);
 
+const workspace = useWorkspace();
 const {
   allSimulations,
   currentSimulation,
@@ -117,7 +121,8 @@ const {
   removeSimulation,
   openSimulation,
   openNewLevel,
-} = useWorkspace();
+} = workspace;
+const routeLoader = useRouteLoader(workspace);
 
 provideCircuitSimulation(
   currentSimulation as ShallowRef<UseCircuitSimulationReturn>,
@@ -198,13 +203,20 @@ useMenuBarListener((event) => {
     return;
   }
   switch (id) {
+    case 'file/copy-url': {
+      const url = routeLoader.getCurrentURL();
+      clipboard.copy(url).then(() => {
+        console.log('Copied URL to clipboard', url);
+      });
+      break;
+    }
     case 'edit/duplicate':
       duplicateCurrentSimulation();
       break;
   }
 });
 
-useWelcomeDialogListener((event) => {
+useWelcomeActionListener((event) => {
   switch (event.action) {
     case 'start-tutorial':
       openNewLevel('Tutorial 01 Introduction');
@@ -219,15 +231,15 @@ watch(currentSimulation, (sim) => {
 
 <style scoped>
 .bottom-border {
-  border-bottom: 1px solid black;
+  border-bottom: 1px solid #171717;
 }
 .top-border {
-  border-top: 1px solid black;
+  border-top: 1px solid #171717;
 }
 .left-border {
-  border-left: 1px solid black;
+  border-left: 1px solid #171717;
 }
 .right-border {
-  border-right: 1px solid black;
+  border-right: 1px solid #171717;
 }
 </style>

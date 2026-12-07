@@ -11,12 +11,6 @@
         />
       </div>
     </div>
-    <DialogProbeLabel
-      v-if="dialogLabelProbe.probe"
-      v-model="dialogLabelProbe.open"
-      v-model:probe="dialogLabelProbe.probe"
-      @save="(e) => dialogLabelProbe.onSave(e)"
-    />
   </div>
 </template>
 
@@ -25,7 +19,10 @@ import { FieldGraph } from '@/simulation';
 import type { GraphLayer, Point, ProbeInfo } from '@/simulation';
 import { useMenuBarListener } from '@/components/menu/bar-app-events';
 import { BackgroundGridRenderer } from '@/render/BackgroundGridRenderer';
-import { FieldRenderer, type TileBounds } from '@/render/FieldRenderer';
+import {
+  FieldRenderer,
+  type FieldGraphTileRenderBounds,
+} from '@/render/FieldRenderer';
 import {
   TILE_SIZE,
   DEFAULT_VIEW_SCALE,
@@ -40,7 +37,11 @@ import {
   stepViewScale,
   zoomAtPoint,
 } from '@/utils/field-view';
-import { dispatchFieldProbeAction } from '@/components/circuit/field-events';
+import {
+  dispatchFieldProbeAction,
+  useFieldProbeActionListener,
+} from '@/components/circuit/field-events';
+import type { InputHTMLAttributes } from 'vue';
 
 const canvas = useTemplateRef('canvas');
 const canvasDirty = ref(false);
@@ -64,13 +65,7 @@ const selectionFieldRenderer = new FieldRenderer().setCanvas(
   canvasLayers['overlay'],
 );
 
-const dialogLabelProbe = reactive({
-  probe: null as ProbeInfo | null,
-  open: false,
-  onSave: (probe: ProbeInfo) => {
-    dispatchFieldProbeAction('renamed', [probe]);
-  },
-});
+const dialog = useDialog();
 
 const circuitSimulation = injectCircuitSimulation();
 const {
@@ -95,9 +90,8 @@ const updateDesignScoreThrottled = useThrottleFn(
   true,
 );
 
-const { mode: toolBoxMode, ignoreKeyShortcuts } = useToolbox();
+const { mode: toolBoxMode } = useToolbox();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
-const tilePreloader = useTileRenderer();
 
 const canvasWidth = ref(0);
 const canvasHeight = ref(0);
@@ -148,33 +142,22 @@ let prevDrawingCoords: Point = [0, 0];
 const showPinLabels = ref(true);
 
 const perfRenderTime = ref(0);
-const debugFlags = reactive({
-  // TODO: UI to toggle debug flags?
-  enabled: true,
-  showMouseCanvasPosition: false,
-  showMouseGridPosition: true,
-  showLayersDataAtMouse: false,
-  showGridSize: false,
-  showViewPosition: false,
-  showViewBounds: false,
-  showRenderTime: true,
-  showStepsPerSecond: true,
-});
+const debug = useDebugFlags();
 const debugMsg = computed(() => {
-  if (!debugFlags.enabled) return '';
+  if (!debug.show.value) return '';
   const dbg: string[] = [];
   if (!canvasMouseOutside.value) {
-    if (debugFlags.showMouseCanvasPosition) {
+    if (debug.flags.value.mouse.showCanvasPosition) {
       const mouseX = canvasMouseX.value.toFixed(0);
       const mouseY = canvasMouseY.value.toFixed(0);
       dbg.push(`Mouse: [${mouseX}, ${mouseY}]`);
     }
-    if (debugFlags.showMouseGridPosition) {
+    if (debug.flags.value.mouse.showGridPosition) {
       const coordX = coordMouseX.value;
       const coordY = coordMouseY.value;
       dbg.push(`Coord: [${coordX}, ${coordY}]`);
     }
-    if (debugFlags.showLayersDataAtMouse) {
+    if (debug.flags.value.layers.showDataAtMouse) {
       const layers = field.value?.getData()?.getLayers();
       if (layers) {
         const layersInfo = layers.map(
@@ -185,22 +168,22 @@ const debugMsg = computed(() => {
       }
     }
   }
-  if (debugFlags.showGridSize) {
+  if (debug.flags.value.view.showGridSize) {
     dbg.push(`Grid: [${dimensions.value.columns}, ${dimensions.value.rows}]`);
   }
-  if (debugFlags.showViewPosition) {
+  if (debug.flags.value.view.showPosition) {
     const panX = viewX.value.toFixed(0);
     const panY = viewY.value.toFixed(0);
     dbg.push(`View: [${panX}, ${panY}]`);
   }
-  if (debugFlags.showViewBounds) {
+  if (debug.flags.value.view.showBounds) {
     const { minX, minY, maxX, maxY } = viewBounds.value;
     dbg.push(`View Bounds: min=[${minX}, ${minY}] max=[${maxX}, ${maxY}]`);
   }
-  if (debugFlags.showRenderTime) {
+  if (debug.flags.value.profiling.showRenderTime) {
     dbg.push(`Last render ms: ${perfRenderTime.value.toFixed(2)}`);
   }
-  if (debugFlags.showStepsPerSecond) {
+  if (debug.flags.value.profiling.showStepsPerSecond) {
     dbg.push(`Steps/s: ${stepsPerSecond.value.toFixed(2)}`);
   }
   return dbg.join('<br/>');
@@ -255,7 +238,7 @@ function renderBackground() {
   canvasDirty.value = true;
 }
 
-function renderField(bounds?: TileBounds) {
+function renderField(bounds?: FieldGraphTileRenderBounds) {
   fieldRenderer.render({
     field: field.value,
     metal: true,
@@ -285,6 +268,44 @@ function renderHot() {
   canvasDirty.value = true;
 }
 
+function drawProbes(ctx: CanvasRenderingContext2D) {
+  const probes = sim.value?.getProbes() ?? [];
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#000';
+  for (const probe of probes) {
+    const [x, y] = probe.layerPosition;
+    const tx = x * TILE_SIZE + TILE_SIZE / 2 + 0.5;
+    const ty = y * TILE_SIZE + TILE_SIZE / 2;
+    ctx.fillStyle = '#88ffffee';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - 4, ty - 9);
+    ctx.lineTo(tx + 4, ty - 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (probe.breakOnRise || probe.breakOnFall) {
+      ctx.fillStyle = '#c00';
+      ctx.beginPath();
+      if (probe.breakOnRise && probe.breakOnFall) {
+        ctx.rect(tx - 2, ty - 2 - 9, 4, 4);
+      } else if (probe.breakOnFall) {
+        ctx.moveTo(tx, ty - 6);
+        ctx.lineTo(tx - 3, ty - 4 - 7);
+        ctx.lineTo(tx + 3, ty - 4 - 7);
+        ctx.closePath();
+      } else if (probe.breakOnRise) {
+        ctx.moveTo(tx, ty - 4 - 8);
+        ctx.lineTo(tx - 3, ty - 7);
+        ctx.lineTo(tx + 3, ty - 7);
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
 function renderOverlay() {
   const ctx = canvasLayers['overlay'].getContext('2d');
   if (!ctx) throw new Error('Could not get overlay canvas context');
@@ -307,23 +328,7 @@ function renderOverlay() {
       ctx.fillText(label, tx, ty, tw);
     }
   }
-  // Draw probes
-  const probes = sim.value?.getProbes() ?? [];
-  ctx.fillStyle = '#88ffffee';
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1;
-  for (const probe of probes) {
-    const [x, y] = probe.layerPosition;
-    const tx = x * TILE_SIZE + TILE_SIZE / 2 + 0.5;
-    const ty = y * TILE_SIZE + TILE_SIZE / 2;
-    ctx.beginPath();
-    ctx.moveTo(tx, ty);
-    ctx.lineTo(tx - 4, ty - 9);
-    ctx.lineTo(tx + 4, ty - 9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
+  drawProbes(ctx);
   if (!isRunning.value) {
     // Draw selection box
     if (selectionStart.value && selectionEnd.value) {
@@ -370,7 +375,7 @@ function renderOverlay() {
 }
 
 async function renderAll() {
-  await tilePreloader.preloadImages();
+  await fieldRenderer.yieldSpritesheet();
   renderBackground();
   renderField();
   renderHot();
@@ -412,7 +417,7 @@ function draw(mode: ToolboxMode, coordA: Point, coordB: Point) {
   }
   updateDesignScoreThrottled();
   resetVerificationResult.value();
-  const bounds: TileBounds = [
+  const bounds: FieldGraphTileRenderBounds = [
     Math.min(coordA[0], coordB[0]),
     Math.min(coordA[1], coordB[1]),
     Math.max(coordA[0], coordB[0]),
@@ -421,7 +426,7 @@ function draw(mode: ToolboxMode, coordA: Point, coordB: Point) {
   queueAnimFuncs.add(() => renderField(bounds));
 }
 
-function toggleProbe(coord: Point, layer?: GraphLayer, named?: boolean) {
+function toggleProbe(coord: Point, layer?: GraphLayer, openOptions?: boolean) {
   if (!sim.value) return;
   if (!field.value.isInBounds(coord)) return;
   const existing = sim.value.getProbesAt(coord, layer);
@@ -432,11 +437,40 @@ function toggleProbe(coord: Point, layer?: GraphLayer, named?: boolean) {
     dispatchFieldProbeAction('removed', existing);
   } else {
     const probe = sim.value.addProbeAt(coord, layer);
-    if (named) {
-      dialogLabelProbe.probe = probe;
-      dialogLabelProbe.open = true;
-    }
     dispatchFieldProbeAction('added', [probe]);
+    if (openOptions) {
+      dialog.create({
+        title: 'Label Probe',
+        prompt: [
+          {
+            type: 'text',
+            model: probe.label,
+            required: true,
+            label: 'Name',
+            inputProps: {
+              maxlength: 30,
+              autofocus: true,
+            } as InputHTMLAttributes,
+          },
+          {
+            type: 'checkbox',
+            model: probe.breakOnRise,
+            labelInline: 'Pause on Rise',
+          },
+          {
+            type: 'checkbox',
+            model: probe.breakOnFall,
+            labelInline: 'Pause on Fall',
+          },
+        ],
+        onOk([label, breakOnRise, breakOnFall]) {
+          probe.label = String(label);
+          probe.breakOnRise = Boolean(breakOnRise);
+          probe.breakOnFall = Boolean(breakOnFall);
+          dispatchFieldProbeAction('updated', [probe]);
+        },
+      });
+    }
   }
   queueAnimFuncs.add(renderOverlay);
 }
@@ -847,7 +881,7 @@ useEventListener(canvas, 'mousedown', (e) => {
           case 'toggle-probe':
             toggleProbe(mouseToGrid(...pointerCoords(e)));
             break;
-          case 'toggle-probe-named':
+          case 'toggle-probe-options':
             toggleProbe(mouseToGrid(...pointerCoords(e)), undefined, true);
             break;
           default:
@@ -870,7 +904,6 @@ useEventListener('mouseup', (e) => {
   switch (e.button) {
     case 0:
       endDraw(e);
-      endSelection();
       break;
     case 2:
       endPan(e);
@@ -878,9 +911,16 @@ useEventListener('mouseup', (e) => {
   }
 });
 
+useEventListener(canvas, 'mouseup', (e) => {
+  switch (e.button) {
+    case 0:
+      endSelection();
+      break;
+  }
+});
+
 useEventListener('keydown', (e) => {
   // Selection controls (flip, rotate, delete, etc)
-  if (ignoreKeyShortcuts.value) return;
   if (!selectionFieldGraph.value) return;
   let modified = true;
   switch (e.key.toLowerCase()) {
@@ -935,7 +975,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Undo/redo shortcuts
-  if (ignoreKeyShortcuts.value) return;
   if (e.key.toLowerCase() === 'z' && e.ctrlKey) {
     if (e.shiftKey) {
       redo();
@@ -947,7 +986,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Zooming shortcuts
-  if (ignoreKeyShortcuts.value) return;
   if (e.ctrlKey && !e.altKey && !e.metaKey) {
     switch (e.key) {
       case '=':
@@ -980,7 +1018,6 @@ useEventListener('keydown', (e) => {
 
 useEventListener('keydown', (e) => {
   // Cut, copy, paste shortcuts
-  if (ignoreKeyShortcuts.value) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
     switch (k) {
@@ -1003,9 +1040,6 @@ useMenuBarListener((event) => {
     case 'view/reset':
       resetView();
       queueAnimFuncs.add(renderAll);
-      break;
-    case 'view/toggle-debug':
-      debugFlags.enabled = !debugFlags.enabled;
       break;
     case 'view/zoom-in':
       zoomView(
@@ -1050,6 +1084,12 @@ useMenuBarListener((event) => {
     case 'edit/delete':
       deleteSelection();
       break;
+  }
+});
+
+useFieldProbeActionListener((e) => {
+  if (e.action === 'updated') {
+    queueAnimFuncs.add(renderOverlay);
   }
 });
 

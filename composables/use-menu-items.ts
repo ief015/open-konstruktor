@@ -32,6 +32,7 @@ export function useMenuItems() {
   const levelItems = computed((): MenuBarItem[] =>
     loaders.map(mapLoaderToMenuItem),
   );
+  const debugFlags = useDebugFlags();
   const items = computed((): MenuBarItem[] => [
     {
       id: 'file',
@@ -39,6 +40,8 @@ export function useMenuItems() {
       items: [
         { id: 'file/import', label: 'Import', disabled: !fieldGraph.value },
         { id: 'file/export', label: 'Export', disabled: !fieldGraph.value },
+        'divider',
+        { id: 'file/copy-url', label: 'Copy URL', disabled: !fieldGraph.value },
         'divider',
         {
           label: 'Saved Designs',
@@ -54,8 +57,6 @@ export function useMenuItems() {
             { id: 'file/export-snippets', label: 'Export Snippets' },
           ],
         },
-        'divider',
-        { id: 'file/welcome', label: 'Welcome' },
       ],
     },
     {
@@ -124,7 +125,20 @@ export function useMenuItems() {
           disabled: !fieldGraph.value,
         },
         'divider',
-        { id: 'view/toggle-debug', label: 'Toggle Debug' },
+        {
+          id: 'view/debug',
+          label: 'Debug',
+          items: [
+            {
+              id: 'view/debug/show',
+              label: debugFlags.show.value ? 'Hide Debug' : 'Show Debug',
+            },
+            {
+              id: 'view/debug/flags',
+              label: 'Options',
+            },
+          ],
+        },
       ],
     },
     {

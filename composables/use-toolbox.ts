@@ -11,7 +11,7 @@ export type ToolboxMode =
   | 'draw-n-silicon'
   | 'draw-via'
   | 'toggle-probe'
-  | 'toggle-probe-named';
+  | 'toggle-probe-options';
 
 interface ToolboxModeConfig {
   shiftMode?: ToolboxMode;
@@ -50,9 +50,9 @@ const modes: Record<ToolboxMode, ToolboxModeConfig> = {
     shiftMode: 'erase',
   },
   'toggle-probe': {
-    shiftMode: 'toggle-probe-named',
+    shiftMode: 'toggle-probe-options',
   },
-  'toggle-probe-named': {
+  'toggle-probe-options': {
     shiftMode: 'toggle-probe',
   },
 };
@@ -79,12 +79,9 @@ const mode = computed<ToolboxMode>({
   },
 });
 
-const ignoreKeyShortcuts = ref(false);
-
 export default function useToolbox() {
   return {
     mode,
     modifiers,
-    ignoreKeyShortcuts,
   };
 }
