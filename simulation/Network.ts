@@ -83,6 +83,9 @@ export class Network {
     return gate;
   }
 
+  /**
+   * Reset network nodes to initial state.
+   */
   public reset() {
     for (const path of this.paths) {
       path.state = false;
@@ -96,7 +99,13 @@ export class Network {
     this.dirty = true;
   }
 
+  /**
+   * Step the network simulation forward by one tick.
+   * @returns `true` if the network state changed, `false` otherwise.
+   */
   public step() {
+    // Update pin states.
+    // If any changed, network is dirty.
     for (const pin of this.pins) {
       if (pin.active === pin.lastActive) continue;
       this.dirty = true;
@@ -116,7 +125,8 @@ export class Network {
     if (!this.dirty) {
       return false;
     }
-    this.dirty = false;
+
+    let propagate = false;
 
     // Reset state of all paths and pins
     for (const path of this.paths) {
@@ -125,12 +135,13 @@ export class Network {
     for (const pin of this.pins) {
       if (pin.path && pin.active) {
         pin.path.state = true;
+        propagate = true;
       }
     }
 
-    // Propagate path states from gates
-    while (true) {
-      let anyChange = false;
+    // Propagate path states through open gates
+    while (propagate) {
+      propagate = false;
       for (const { active, isNPN, currentPaths } of this.gates) {
         // TODO: Gates that have already passed current could be skipped for performance?
         // Needs investigation after more unit tests are written.
@@ -138,14 +149,15 @@ export class Network {
           for (const path of currentPaths) {
             if (!path.state) {
               path.state = true;
-              anyChange = true;
+              propagate = true;
             }
           }
         }
       }
-      if (!anyChange) break;
     }
-    return this.dirty;
+
+    this.dirty = false;
+    return true;
   }
 
   private setGraphNode(point: Point, layer: GraphLayer, node: NetworkNode) {
@@ -307,7 +319,8 @@ export class Network {
       } else {
         const path = new PathNode();
         const pin = new PinNode(path);
-        gates.push(...network.buildPath(field, pinPoint, 'metal', path));
+        const foundGates = network.buildPath(field, pinPoint, 'metal', path);
+        gates.push(...foundGates);
         network.paths.push(path);
         network.pins.push(pin);
       }
@@ -315,7 +328,8 @@ export class Network {
     // Build gates and connected paths until no more new gates are found
     for (let i = 0; i < gates.length; i++) {
       const gate = gates[i];
-      gates.push(...network.buildGate(field, gate).foundGates);
+      const { foundGates } = network.buildGate(field, gate);
+      gates.push(...foundGates);
     }
     return network;
   }
