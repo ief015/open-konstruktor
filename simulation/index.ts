@@ -18,10 +18,14 @@ import type {
   QuerySiliconResult,
   SiliconType,
 } from '@/simulation/FieldGraph';
-import { Network, getNodeState, type GraphLayer } from '@/simulation/Network';
-import { GateNode } from '@/simulation/GateNode';
-import { PathNode } from '@/simulation/PathNode';
-import { PinNode, assignVCC } from '@/simulation/PinNode';
+import {
+  Network,
+  getNodeState,
+  type GraphLayer,
+} from '@/simulation/network/Network';
+import { GateNode } from '@/simulation/network/GateNode';
+import { PathNode } from '@/simulation/network/PathNode';
+import { PinNode, assignVCC } from '@/simulation/network/PinNode';
 import { Sequence, type SequenceFrames } from '@/simulation/Sequence';
 import type {
   DifferenceResult,
@@ -33,7 +37,7 @@ import type {
 import { StrictValidator } from '@/simulation/verification/StrictValidator';
 import { ToleranceValidator } from '@/simulation/verification/ToleranceValidator';
 import { KOHCTPYKTOPValidator } from '@/simulation/verification/KOHCTPYKTOPValidator';
-import { NodeSequencer } from '@/simulation/NodeSequencer';
+import { NodeSequencer } from '@/simulation/network/NodeSequencer';
 import {
   SequenceRecorder,
   type Recordable,

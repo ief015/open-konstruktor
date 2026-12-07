@@ -1,6 +1,6 @@
 import { type CircuitSimulationFactories } from '@/circuits';
 import { CircuitSimulation } from '@/simulation';
-import { assignVCC } from '@/simulation/PinNode';
+import { assignVCC } from '@/simulation/network/PinNode';
 
 const debugLevels: CircuitSimulationFactories = {
   category: 'Debugging',
