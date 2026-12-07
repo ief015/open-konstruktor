@@ -96,6 +96,27 @@ export default class CircuitDesignData extends DesignData {
     return [col, row];
   }
 
+  /**
+   * Checks if a given point is within a pin of the circuit design.
+   */
+  public isInPin(col: number, row: number): boolean {
+    const gapInterval = DEFAULT_PIN_SIZE + DEFAULT_PIN_GAP;
+    if ((row - DEFAULT_PIN_OFFSET_Y + 1) % gapInterval === 0) {
+      return false;
+    }
+    const leftMin = DEFAULT_PIN_OFFSET_X;
+    const leftMax = leftMin + DEFAULT_PIN_SIZE - 1;
+    if (col >= leftMin && col <= leftMax) {
+      return true;
+    }
+    const rightMax = this.dimensions.columns - DEFAULT_PIN_OFFSET_X - 1;
+    const rightMin = rightMax - DEFAULT_PIN_SIZE + 1;
+    if (col >= rightMin && col <= rightMax) {
+      return true;
+    }
+    return false;
+  }
+
   public override getDesignScore(): number {
     const score = super.getDesignScore();
     const pinScore = DEFAULT_PIN_SIZE * DEFAULT_PIN_SIZE * this.pinCount;

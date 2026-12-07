@@ -8,7 +8,7 @@
       @mousedown="$emit('click-outside')"
     >
       <div
-        class="bg-neutral-600 p-4 rounded max-w-[80vw] max-h-[80vh] overflow-auto"
+        class="bg-neutral-600 p-4 rounded max-w-[80vw] max-h-[80vh] overflow-auto modal-border"
         @mousedown.stop
       >
         <slot />
@@ -22,3 +22,9 @@ defineEmits<{
   'click-outside': [];
 }>();
 </script>
+
+<style scoped>
+.modal-border {
+  border: 1px solid #262626;
+}
+</style>

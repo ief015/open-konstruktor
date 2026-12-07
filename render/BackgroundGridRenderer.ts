@@ -1,4 +1,3 @@
-import type IDrawable from '@/render/IDrawable';
 import type { Transform } from '@/render/Transform';
 import { TILE_SIZE, applyFieldViewTransform } from '@/utils/field-view';
 
@@ -34,7 +33,7 @@ const THEME_DEFAULTS: GridTheme = {
   gridLineColor: '#818181',
 };
 
-export class BackgroundGridRenderer implements IDrawable {
+export class BackgroundGridRenderer {
   protected canvas: HTMLCanvasElement | null = null;
   protected definition: GridDefinition;
   protected theme: GridTheme;

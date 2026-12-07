@@ -19,7 +19,10 @@ import { FieldGraph } from '@/simulation';
 import type { GraphLayer, Point, ProbeInfo } from '@/simulation';
 import { useMenuBarListener } from '@/components/menu/bar-app-events';
 import { BackgroundGridRenderer } from '@/render/BackgroundGridRenderer';
-import { FieldRenderer, type TileBounds } from '@/render/FieldRenderer';
+import {
+  FieldRenderer,
+  type FieldGraphTileRenderBounds,
+} from '@/render/FieldRenderer';
 import {
   TILE_SIZE,
   DEFAULT_VIEW_SCALE,
@@ -89,7 +92,6 @@ const updateDesignScoreThrottled = useThrottleFn(
 
 const { mode: toolBoxMode } = useToolbox();
 const clipboard = inject<ReturnType<typeof useClipboard>>('clipboard');
-const tilePreloader = useTileRenderer();
 
 const canvasWidth = ref(0);
 const canvasHeight = ref(0);
@@ -236,7 +238,7 @@ function renderBackground() {
   canvasDirty.value = true;
 }
 
-function renderField(bounds?: TileBounds) {
+function renderField(bounds?: FieldGraphTileRenderBounds) {
   fieldRenderer.render({
     field: field.value,
     metal: true,
@@ -373,7 +375,7 @@ function renderOverlay() {
 }
 
 async function renderAll() {
-  await tilePreloader.preloadImages();
+  await fieldRenderer.yieldSpritesheet();
   renderBackground();
   renderField();
   renderHot();
@@ -415,7 +417,7 @@ function draw(mode: ToolboxMode, coordA: Point, coordB: Point) {
   }
   updateDesignScoreThrottled();
   resetVerificationResult.value();
-  const bounds: TileBounds = [
+  const bounds: FieldGraphTileRenderBounds = [
     Math.min(coordA[0], coordB[0]),
     Math.min(coordA[1], coordB[1]),
     Math.max(coordA[0], coordB[0]),

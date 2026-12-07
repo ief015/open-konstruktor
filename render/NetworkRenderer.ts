@@ -1,16 +1,8 @@
-import type IDrawable from '@/render/IDrawable';
 import type { Transform } from '@/render/Transform';
 import { GateNode, PathNode, PinNode, type NetworkNode } from '@/simulation';
 import type { Network } from '@/simulation/Network';
 
-function randomVector(radius = 1) {
-  const angle = Math.random() * Math.PI * 2;
-  return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
-}
-
-class NetworkRendererNode<
-  TNode extends NetworkNode = NetworkNode,
-> implements IDrawable {
+class NetworkRendererNode<TNode extends NetworkNode = NetworkNode> {
   public node: TNode;
   public position: { x: number; y: number } = { x: 0, y: 0 };
   public connections = new Set<NetworkRendererNode>();
@@ -70,7 +62,7 @@ class NetworkRendererNode<
   }
 }
 
-export class NetworkRenderer implements IDrawable {
+export class NetworkRenderer {
   protected canvas: HTMLCanvasElement | null = null;
   protected network: Network | null = null;
   protected nodes: NetworkRendererNode[] = [];
